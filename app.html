@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HEAT ANSOR ombor</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#eef1ec;--card:#fff;--ink:#17261f;--line:#cfd8d1;--green:#1f6b4a;--head:#dcebe2}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111c17;--card:#182820;--ink:#e6efe9;--line:#31453a;--green:#3f9c72;--head:#223a2e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif}
+header{background:var(--green);color:#fff;padding:12px}
+h1{font-size:18px;margin:0 0 10px}
+nav{display:flex;gap:8px}
+button{flex:1;padding:10px;border:1px solid #fff8;border-radius:8px;background:none;color:#fff;font:inherit}
+button.on{background:#fff;color:#17503a;font-weight:600}
+input{width:calc(100% - 24px);margin:12px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+#out{padding:0 12px 20px}
+.wrap{overflow:auto;max-height:70vh;background:var(--card);border:1px solid var(--line)}
+table{border-collapse:collapse;white-space:nowrap}
+td{border:1px solid var(--line);padding:7px 9px}
+tr.h td{background:var(--head);font-weight:600}
+p{margin:6px 0;font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <h1>HEAT ANSOR ombor</h1>
+  <nav>
+    <button class="on" data-v="hisobot">Dekabr hisoboti</button>
+    <button data-v="qoldiq">Qoldiq</button>
+  </nav>
+</header>
+<input id="q" placeholder="Mahsulot qidirish">
+<div id="out"></div>
+<script>
+const tg = Telegram.WebApp; tg.ready(); tg.expand();
+const out = document.getElementById('out'), q = document.getElementById('q');
+let view = 'hisobot', rows = [];
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+function draw(){
+  const f = q.value.toLowerCase();
+  const used = [];
+  rows.forEach(r => r.forEach((c,i) => { if (c !== '') used[i] = true; }));
+  let titles = '', body = '', n = 0;
+  rows.forEach(r => {
+    const filled = r.filter(c => c !== '');
+    if (!filled.length) return;
+    if (filled.length === 1 && n === 0) { titles += '<p>' + esc(filled[0]) + '</p>'; return; }
+    const head = n++ < 2;
+    if (!head && f && !r.join(' ').toLowerCase().includes(f)) return;
+    body += '<tr' + (head ? ' class="h"' : '') + '>' +
+      r.map((c,i) => used[i] ? '<td>' + esc(c) + '</td>' : '').join('') + '</tr>';
+  });
+  out.innerHTML = titles + '<div class="wrap"><table>' + body + '</table></div>';
+}
+
+async function load(){
+  const asked = view;
+  out.textContent = 'Yuklanmoqda…';
+  try {
+    const res = await fetch('/api/app', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({initData: tg.initData, view: asked})});
+    const d = await res.json();
+    if (asked !== view) return;
+    if (d.error) { out.textContent = d.error; return; }
+    rows = d.rows; draw();
+  } catch (e) { out.textContent = 'Ma’lumot kelmadi. Internetni tekshirib, qayta oching.'; }
+}
+
+document.querySelectorAll('button').forEach(b => b.onclick = () => {
+  document.querySelector('.on').classList.remove('on');
+  b.classList.add('on'); view = b.dataset.v; rows = []; load();
+});
+q.oninput = () => { if (rows.length) draw(); };
+load();
+</script>
+</body>
+</html>
