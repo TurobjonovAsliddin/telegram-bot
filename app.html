@@ -7,7 +7,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{--bg:#0b0e1a;--card:#191d2b;--line:#2b3042;--ink:#f3f5fa;--mute:#8d93a8;--lime:#c6f432;--red:#ff6b81;color-scheme:dark}
-*{box-sizing:border-box}
+*{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif;padding:14px 14px 90px}
 h1{font-size:20px;margin:0 0 12px}h2{font-size:15px;margin:18px 0 8px}
 button,input,select{font:inherit;color:var(--ink);background:var(--card);border:0;border-radius:16px;padding:12px}
@@ -67,9 +67,9 @@ function bars(list, title, col, unit){
 }
 
 function table(list){
-  const G = ['Ой бошига қолдиқ','Цех ичида қолдиқ','Жами келган хомашё',data.today,'Ишлатилди','Ой охирига қолдиқ'];
-  return '<table><tr><th class="nm" rowspan="2">Маҳсулот турлари</th>' + G.map(t => '<th colspan="2">' + t + '</th>').join('') +
-    '</tr><tr>' + G.map(() => '<th>Дона</th><th>кг</th>').join('') + '</tr>' +
+  const G = ['Oy boshiga qoldiq','Sex ichida qoldiq','Jami kelgan xomashyo',data.today,'Ishlatildi','Oy oxiriga qoldiq'];
+  return '<table><tr><th class="nm" rowspan="2">Mahsulot turlari</th>' + G.map(t => '<th colspan="2">' + t + '</th>').join('') +
+    '</tr><tr>' + G.map(() => '<th>Dona</th><th>Kg</th>').join('') + '</tr>' +
     list.map(x => '<tr><td class="nm">' + esc(x.n) + '</td>' + x.v.map(p => p.map(n => '<td>' + (n ? num(n) : '') + '</td>').join('')).join('') + '</tr>').join('') + '</table>';
 }
 
@@ -163,10 +163,6 @@ document.addEventListener('click', e => {
   else if (d.do) actions[d.do]();
   else if (d.done) modal('Vazifa bajarildimi?', '', 'Ha, bajardim', () => ({a:'cmd', cmd:'bajarildi', arg: d.done}));
 });
-load();
-</script>
-</body>
-</html>
 load();
 </script>
 </body>
