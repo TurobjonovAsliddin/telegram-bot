@@ -6,7 +6,9 @@
 <title>HEAT ANSOR ombor</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:#0b0e1a;--card:#191d2b;--line:#2b3042;--ink:#f3f5fa;--mute:#8d93a8;--lime:#c6f432;--red:#ff6b81;color-scheme:dark}
+:root{--bg:#0b0e1a;--card:#191d2b;--line:#2b3042;--ink:#f3f5fa;--mute:#8d93a8;--lime:#c6f432;--red:#ff6b81;--accent:#c6f432;color-scheme:dark}
+:root.day{--bg:#f2f4ee;--card:#fff;--line:#dde2d5;--ink:#161b10;--mute:#636a59;--red:#c62843;--accent:#4d7c0f;color-scheme:light}
+#theme{position:absolute;top:10px;right:14px;padding:8px 14px;border:1px solid var(--line)}
 *{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif;padding:14px 14px 90px}
 h1{font-size:20px;margin:0 0 12px}h2{font-size:15px;margin:18px 0 8px}
@@ -17,7 +19,7 @@ button{cursor:pointer}
 .hero b{display:block;font-size:34px;margin:4px 0}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
 .grid button{background:none;padding:0;font-size:12px}
-.grid i{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 6px;border-radius:50%;background:var(--card);font:600 22px system-ui;color:var(--lime)}
+.grid i{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 6px;border-radius:50%;background:var(--card);font:600 22px system-ui;color:var(--accent)}
 .item{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border-radius:18px;padding:14px;margin-bottom:8px}
 .item small{display:block;color:var(--mute)}
 .low b{color:var(--red)}
@@ -29,7 +31,7 @@ th{color:var(--mute);font-size:12px;text-align:center}
 .nm{position:sticky;left:0;background:var(--card);text-align:left;white-space:normal;min-width:112px}
 .pad{padding:14px;white-space:pre-wrap}
 .bar{display:grid;grid-template-columns:100px 1fr 58px;gap:8px;align-items:center;margin-top:8px}
-.bar i{display:block;height:12px;border-radius:6px;background:var(--lime)}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--accent)}
 .seg{display:flex;gap:8px;margin-bottom:10px}.seg button{flex:1}
 nav{position:fixed;left:10px;right:10px;bottom:10px;display:flex;background:var(--card);border-radius:24px;padding:6px;border:1px solid var(--line)}
 nav button{flex:1;padding:12px 2px;color:var(--mute)}
@@ -41,12 +43,24 @@ nav button{flex:1;padding:12px 2px;color:var(--mute)}
 </head>
 <body>
 <h1>HEAT ANSOR ombor</h1>
+<button id="theme"></button>
 <main id="out">Yuklanmoqda…</main>
 <nav><button class="lime" data-p="home">Asosiy</button><button data-p="report">Hisobot</button><button data-p="stock">Qoldiq</button><button data-p="tasks">Vazifalar</button></nav>
 <div id="modal" hidden><div></div></div>
 <script>
 const tg = Telegram.WebApp; tg.ready(); tg.expand();
 const $ = id => document.getElementById(id);
+function setDay(day){
+  document.documentElement.classList.toggle('day', day);
+  $('theme').textContent = day ? '☾ Tun' : '☀ Kun';
+}
+let saved; try { saved = localStorage.getItem('theme'); } catch (e) {}
+setDay(saved ? saved === 'day' : tg.colorScheme === 'light');
+$('theme').onclick = () => {
+  const day = !document.documentElement.classList.contains('day');
+  setDay(day);
+  try { localStorage.setItem('theme', day ? 'day' : 'night'); } catch (e) {}
+};
 let data, page = 'home', chart = false, query = '', busy = false;
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 const num = n => n.toLocaleString('ru-RU', {maximumFractionDigits: 1});
