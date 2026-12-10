@@ -18,7 +18,8 @@ button.on{background:#fff;color:#17503a;font-weight:600}
 input{width:calc(100% - 24px);margin:12px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
 #out{padding:0 12px 20px}
 .wrap{overflow:auto;max-height:70vh;background:var(--card);border:1px solid var(--line)}
-table{border-collapse:collapse;white-space:nowrap}
+table{border-collapse:collapse;width:max-content}
+td div{width:max-content;max-width:140px;overflow-wrap:break-word}
 td{border:1px solid var(--line);padding:7px 9px}
 tr.h td{background:var(--head);font-weight:600}
 p{margin:6px 0;font-weight:600}
@@ -52,7 +53,7 @@ function draw(){
     const head = n++ < 2;
     if (!head && f && !r.join(' ').toLowerCase().includes(f)) return;
     body += '<tr' + (head ? ' class="h"' : '') + '>' +
-      r.map((c,i) => used[i] ? '<td>' + esc(c) + '</td>' : '').join('') + '</tr>';
+      r.map((c,i) => used[i] ? '<td><div>' + esc(c) + '</div></td>' : '').join('') + '</tr>';
   });
   out.innerHTML = titles + '<div class="wrap"><table>' + body + '</table></div>';
 }
