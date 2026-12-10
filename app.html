@@ -6,76 +6,123 @@
 <title>HEAT ANSOR ombor</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:#eef1ec;--card:#fff;--ink:#17261f;--line:#cfd8d1;--green:#1f6b4a;--head:#dcebe2}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111c17;--card:#182820;--ink:#e6efe9;--line:#31453a;--green:#3f9c72;--head:#223a2e}}
+:root{--bg:#f1f4f1;--card:#fff;--ink:#14271e;--mute:#66776e;--line:#e1e8e3;--green:#14553b;--in:#17804f;--out:#b4472f}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif}
-header{background:var(--green);color:#fff;padding:12px}
-h1{font-size:18px;margin:0 0 10px}
-nav{display:flex;gap:8px}
-button{flex:1;padding:10px;border:1px solid #fff8;border-radius:8px;background:none;color:#fff;font:inherit}
-button.on{background:#fff;color:#17503a;font-weight:600}
-input{width:calc(100% - 24px);margin:12px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
-#out{padding:0 12px 20px}
-.wrap{overflow:auto;max-height:70vh;background:var(--card);border:1px solid var(--line)}
-table{border-collapse:collapse;width:max-content}
-td div{width:max-content;max-width:140px;overflow-wrap:break-word}
-td{border:1px solid var(--line);padding:7px 9px}
-tr.h td{background:var(--head);font-weight:600}
-p{margin:6px 0;font-weight:600}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:var(--green);color:#fff;padding:16px 14px 44px}
+h1{margin:0;font-size:20px}
+header div{opacity:.8;margin-top:2px}
+main{padding:0 12px 24px;margin-top:-30px}
+.row{display:flex;gap:10px;margin-bottom:10px}
+button{font:inherit;border:0;border-radius:12px;padding:12px;flex:1;cursor:pointer;background:var(--card);color:var(--ink)}
+.big{color:#fff;font-size:17px;font-weight:700;padding:16px;box-shadow:0 3px 10px #0002}
+.in{background:var(--in)}.out{background:var(--out)}
+.tabs button{border:1px solid var(--line)}
+.tabs .on{background:var(--green);color:#fff;font-weight:600}
+input,select{width:100%;font:inherit;font-size:16px;padding:12px;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.card{background:var(--card);border-radius:14px;overflow:auto;box-shadow:0 1px 4px #0001}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;color:var(--mute);background:#e7f0ea}
+th:first-child,td:first-child{text-align:left;white-space:normal;padding-left:12px;font-weight:600}
+td small{color:var(--mute);margin-left:2px}
+tr.low td{background:#fdeeea;color:var(--out)}
+.pad{padding:14px;white-space:pre-line}
+#form{padding:14px;margin-bottom:10px}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<header>
-  <h1>HEAT ANSOR ombor</h1>
-  <nav>
-    <button class="on" data-v="hisobot">Dekabr hisoboti</button>
-    <button data-v="qoldiq">Qoldiq</button>
-  </nav>
-</header>
-<input id="q" placeholder="Mahsulot qidirish">
-<div id="out"></div>
+<header><h1>HEAT ANSOR ombor</h1><div id="sub">Yuklanmoqda…</div></header>
+<main>
+  <div class="row">
+    <button class="big in" id="bin">+ Kirim</button>
+    <button class="big out" id="bout">− Chiqim</button>
+  </div>
+  <div class="card" id="form" hidden>
+    <select id="prod"></select>
+    <input id="qty" inputmode="decimal" placeholder="Miqdorni yozing">
+    <div class="row" style="margin:0">
+      <button id="cancel">Bekor qilish</button>
+      <button id="save" style="color:#fff;font-weight:700"></button>
+    </div>
+  </div>
+  <div class="card pad" id="msg" hidden></div>
+  <div class="row tabs">
+    <button class="on" data-v="report">Oylik hisobot</button>
+    <button data-v="stock">Qoldiq</button>
+  </div>
+  <input id="q" placeholder="Mahsulot qidirish">
+  <div class="card" id="out"></div>
+</main>
 <script>
 const tg = Telegram.WebApp; tg.ready(); tg.expand();
-const out = document.getElementById('out'), q = document.getElementById('q');
-let view = 'hisobot', rows = [];
+const $ = id => document.getElementById(id);
+let data, view = 'report', type, reqId, busy = false;
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const num = n => n.toLocaleString('ru-RU', {maximumFractionDigits: 1});
+const cell = ([d, k]) => [d ? num(d) + '<small>dona</small>' : '', k ? num(k) + '<small>kg</small>' : ''].filter(Boolean).join('<br>') || '–';
+
+async function api(v){
+  const r = await fetch('/api/app', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({initData: tg.initData, view: v})});
+  return r.json();
+}
 
 function draw(){
-  const f = q.value.toLowerCase();
-  const used = [];
-  rows.forEach(r => r.forEach((c,i) => { if (c !== '') used[i] = true; }));
-  let titles = '', body = '', n = 0;
-  rows.forEach(r => {
-    const filled = r.filter(c => c !== '');
-    if (!filled.length) return;
-    if (filled.length === 1 && n === 0) { titles += '<p>' + esc(filled[0]) + '</p>'; return; }
-    const head = n++ < 2;
-    if (!head && f && !r.join(' ').toLowerCase().includes(f)) return;
-    body += '<tr' + (head ? ' class="h"' : '') + '>' +
-      r.map((c,i) => used[i] ? '<td><div>' + esc(c) + '</div></td>' : '').join('') + '</tr>';
-  });
-  out.innerHTML = titles + '<div class="wrap"><table>' + body + '</table></div>';
+  if (!data) return;
+  const f = $('q').value.toLowerCase();
+  const list = data[view].filter(x => x.n.toLowerCase().includes(f));
+  const head = view === 'report' ? ['Boshida','Keldi','Ishlatildi','Qoldi'] : ['Qoldiq'];
+  $('out').innerHTML = !list.length ? '<div class="pad">Ma’lumot topilmadi.</div>' :
+    '<table><tr><th>Mahsulot</th>' + head.map(h => '<th>' + h + '</th>').join('') + '</tr>' +
+    list.map(x => view === 'report'
+      ? '<tr><td>' + esc(x.n) + '</td>' + x.v.map(v => '<td>' + cell(v) + '</td>').join('') + '</tr>'
+      : '<tr class="' + (x.low ? 'low' : '') + '"><td>' + esc(x.n) + (x.low ? ' (kam qoldi)' : '') +
+        '</td><td>' + num(x.q) + '<small>' + esc(x.u) + '</small></td></tr>').join('') + '</table>';
 }
 
 async function load(){
-  const asked = view;
-  out.textContent = 'Yuklanmoqda…';
   try {
-    const res = await fetch('/api/app', {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({initData: tg.initData, view: asked})});
-    const d = await res.json();
-    if (asked !== view) return;
-    if (d.error) { out.textContent = d.error; return; }
-    rows = d.rows; draw();
-  } catch (e) { out.textContent = 'Ma’lumot kelmadi. Internetni tekshirib, qayta oching.'; }
+    const d = await api('data');
+    if (d.error) { $('sub').textContent = ''; $('out').innerHTML = '<div class="pad">' + esc(d.error) + '</div>'; return; }
+    data = d;
+    $('sub').textContent = d.month + ': ' + d.stock.length + ' ta mahsulot, ' + d.stock.filter(x => x.low).length + ' tasi kam qolgan';
+    $('prod').innerHTML = '<option value="">Mahsulotni tanlang</option>' +
+      d.products.map((p, i) => '<option value="' + i + '">' + esc(p.n) + ' (' + esc(p.u) + ')</option>').join('');
+    draw();
+  } catch (e) { $('sub').textContent = 'Ma’lumot kelmadi. Qayta oching.'; }
 }
 
-document.querySelectorAll('button').forEach(b => b.onclick = () => {
+function openForm(t){
+  if (!data || busy) return;
+  type = t; reqId = Date.now() + '-' + Math.random().toString(36).slice(2);
+  $('form').hidden = false; $('msg').hidden = true; $('qty').value = ''; $('prod').value = '';
+  $('save').textContent = t === 'kirim' ? 'Kirimni saqlash' : 'Chiqimni saqlash';
+  $('save').className = t === 'kirim' ? 'in' : 'out';
+}
+const say = t => { $('msg').textContent = t; $('msg').hidden = false; $('msg').style.marginBottom = '10px'; };
+
+$('bin').onclick = () => openForm('kirim');
+$('bout').onclick = () => openForm('chiqim');
+$('cancel').onclick = () => { $('form').hidden = true; };
+$('prod').onchange = $('qty').oninput = () => { reqId = Date.now() + '-' + Math.random().toString(36).slice(2); };
+$('save').onclick = async () => {
+  const p = data.products[$('prod').value], qty = $('qty').value.trim();
+  if (!p || !/^\d+([.,]\d+)?$/.test(qty) || !parseFloat(qty.replace(',', '.'))) return say('Mahsulotni tanlang va 0 dan katta son yozing.');
+  busy = true; $('save').disabled = true; say('Saqlanmoqda…');
+  try {
+    const r = await api({a:'move', type, name: p.n, unit: p.u, qty, id: reqId});
+    say(r.message || r.error);
+    if (r.message) { $('form').hidden = true; await load(); }
+  } catch (e) { say('Javob kelmadi. Qayta bosishdan oldin bot chatini tekshiring.'); }
+  busy = false; $('save').disabled = false;
+};
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelector('.on').classList.remove('on');
-  b.classList.add('on'); view = b.dataset.v; rows = []; load();
+  b.classList.add('on'); view = b.dataset.v; draw();
 });
-q.oninput = () => { if (rows.length) draw(); };
+$('q').oninput = draw;
 load();
 </script>
 </body>
