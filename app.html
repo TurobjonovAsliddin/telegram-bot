@@ -6,76 +6,56 @@
 <title>HEAT ANSOR ombor</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:#f1f4f1;--card:#fff;--ink:#14271e;--mute:#66776e;--line:#e1e8e3;--green:#14553b;--in:#17804f;--out:#b4472f}
+:root{--bg:#0b0e1a;--card:#191d2b;--line:#2b3042;--ink:#f3f5fa;--mute:#8d93a8;--lime:#c6f432;--red:#ff6b81;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif;font-variant-numeric:tabular-nums}
-header{background:var(--green);color:#fff;padding:16px 14px 44px}
-h1{margin:0;font-size:20px}
-header div{opacity:.8;margin-top:2px}
-main{padding:0 12px 24px;margin-top:-30px}
-.row{display:flex;gap:10px;margin-bottom:10px}
-button{font:inherit;border:0;border-radius:12px;padding:12px;flex:1;cursor:pointer;background:var(--card);color:var(--ink)}
-.big{color:#fff;font-size:17px;font-weight:700;padding:16px;box-shadow:0 3px 10px #0002}
-.in{background:var(--in)}.out{background:var(--out)}
-.tabs button{border:1px solid var(--line)}
-.tabs .on{background:var(--green);color:#fff;font-weight:600}
-input,select{width:100%;font:inherit;font-size:16px;padding:12px;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
-.card{background:var(--card);border-radius:14px;overflow:auto;box-shadow:0 1px 4px #0001}
-table{width:100%;border-collapse:collapse}
-th,td{padding:10px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
-th{font-size:12px;color:var(--mute);background:#e7f0ea}
-th:first-child,td:first-child{text-align:left;white-space:normal;padding-left:12px;font-weight:600}
-td small{color:var(--mute);margin-left:2px}
-tr.low td{background:#fdeeea;color:var(--out)}
-.sheet th,.sheet td{border:1px solid var(--line);padding:8px}
-.sheet th{text-align:center!important;color:var(--ink)}
-.sheet .nm{position:sticky;left:0;z-index:1;text-align:left!important;background:#fff;min-width:112px}
-.sheet th.nm{background:#e7f0ea}
-.bar{display:grid;grid-template-columns:100px 1fr 58px;gap:8px;align-items:center;margin-top:7px}
-.bar i{display:block;height:14px;border-radius:4px;background:var(--green)}
-.bar b{text-align:right}
-.pad{padding:14px;white-space:pre-line}
-#form{padding:14px;margin-bottom:10px}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif;padding:14px 14px 90px}
+h1{font-size:20px;margin:0 0 12px}h2{font-size:15px;margin:18px 0 8px}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:0;border-radius:16px;padding:12px}
+input,select{width:100%;margin-bottom:10px;font-size:16px;border:1px solid var(--line)}
+button{cursor:pointer}
+.hero{background:linear-gradient(135deg,#e8ff8a,#8ed62f);color:#15200a;border-radius:24px;padding:20px}
+.hero b{display:block;font-size:34px;margin:4px 0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.grid button{background:none;padding:0;font-size:12px}
+.grid i{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 6px;border-radius:50%;background:var(--card);font:600 22px system-ui;color:var(--lime)}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border-radius:18px;padding:14px;margin-bottom:8px}
+.item small{display:block;color:var(--mute)}
+.low b{color:var(--red)}
+.lime{background:var(--lime);color:#15200a;font-weight:700}
+.card{background:var(--card);border-radius:18px;overflow:auto}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid var(--line);padding:9px;text-align:right;white-space:nowrap}
+th{color:var(--mute);font-size:12px;text-align:center}
+.nm{position:sticky;left:0;background:var(--card);text-align:left;white-space:normal;min-width:112px}
+.pad{padding:14px;white-space:pre-wrap}
+.bar{display:grid;grid-template-columns:100px 1fr 58px;gap:8px;align-items:center;margin-top:8px}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--lime)}
+.seg{display:flex;gap:8px;margin-bottom:10px}.seg button{flex:1}
+nav{position:fixed;left:10px;right:10px;bottom:10px;display:flex;background:var(--card);border-radius:24px;padding:6px;border:1px solid var(--line)}
+nav button{flex:1;padding:12px 2px;color:var(--mute)}
+#modal{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;z-index:5}
+#modal>div{width:100%;max-height:85%;overflow:auto;background:var(--bg);border-radius:24px 24px 0 0;padding:18px}
+#modal .seg{margin:6px 0 0}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<header><h1>HEAT ANSOR ombor</h1><div id="sub">Yuklanmoqda…</div></header>
-<main>
-  <div class="row">
-    <button class="big in" id="bin">+ Kirim</button>
-    <button class="big out" id="bout">− Chiqim</button>
-  </div>
-  <div class="card" id="form" hidden>
-    <select id="prod"></select>
-    <input id="qty" inputmode="decimal" placeholder="Miqdorni yozing">
-    <div class="row" style="margin:0">
-      <button id="cancel">Bekor qilish</button>
-      <button id="save" style="color:#fff;font-weight:700"></button>
-    </div>
-  </div>
-  <div class="card pad" id="msg" hidden></div>
-  <div class="row tabs">
-    <button class="on" data-v="report">Oylik hisobot</button>
-    <button data-v="stock">Qoldiq</button>
-    <button data-v="chart">Grafik</button>
-  </div>
-  <div class="row"><button id="file">Excel hisobotni olish</button></div>
-  <input id="q" placeholder="Mahsulot qidirish">
-  <div class="card" id="out"></div>
-</main>
+<h1>HEAT ANSOR ombor</h1>
+<main id="out">Yuklanmoqda…</main>
+<nav><button class="lime" data-p="home">Asosiy</button><button data-p="report">Hisobot</button><button data-p="stock">Qoldiq</button><button data-p="tasks">Vazifalar</button></nav>
+<div id="modal" hidden><div></div></div>
 <script>
 const tg = Telegram.WebApp; tg.ready(); tg.expand();
 const $ = id => document.getElementById(id);
-let data, view = 'report', type, reqId, busy = false;
-const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+let data, page = 'home', chart = false, query = '', busy = false;
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 const num = n => n.toLocaleString('ru-RU', {maximumFractionDigits: 1});
-
-async function api(v){
-  const r = await fetch('/api/app', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({initData: tg.initData, view: v})});
-  return r.json();
-}
+const api = async v => (await fetch('/api/app', {method:'POST', headers:{'Content-Type':'application/json'},
+  body: JSON.stringify({initData: tg.initData, view: v})})).json();
+const uid = () => Date.now() + '-' + Math.random().toString(36).slice(2);
+const act = (key, label, icon) => '<button data-do="' + key + '"><i>' + icon + '</i>' + label + '</button>';
+const stockItem = x => '<div class="item' + (x.low ? ' low' : '') + '"><span>' + esc(x.n) + '<small>' + (x.low ? 'Kam qoldi' : 'Omborda') +
+  '</small></span><b>' + num(x.q) + ' ' + esc(x.u) + '</b></div>';
 
 function bars(list, title, col, unit){
   const k = unit === 'kg' ? 1 : 0;
@@ -86,75 +66,103 @@ function bars(list, title, col, unit){
       '%"></i></span><b>' + num(v) + '</b></div>').join('') || '<div>Ma’lumot yo‘q</div>') + '</div>';
 }
 
+function table(list){
+  const G = ['Ой бошига қолдиқ','Цех ичида қолдиқ','Жами келган хомашё',data.today,'Ишлатилди','Ой охирига қолдиқ'];
+  return '<table><tr><th class="nm" rowspan="2">Маҳсулот турлари</th>' + G.map(t => '<th colspan="2">' + t + '</th>').join('') +
+    '</tr><tr>' + G.map(() => '<th>Дона</th><th>кг</th>').join('') + '</tr>' +
+    list.map(x => '<tr><td class="nm">' + esc(x.n) + '</td>' + x.v.map(p => p.map(n => '<td>' + (n ? num(n) : '') + '</td>').join('')).join('') + '</tr>').join('') + '</table>';
+}
+
+function results(){
+  const list = (page === 'stock' ? data.stock : data.report).filter(x => x.n.toLowerCase().includes(query));
+  $('res').innerHTML = page === 'stock' ? list.map(stockItem).join('') :
+    '<div class="card">' + (!chart ? table(list) : bars(list,'Ishlatildi',4,'dona') + bars(list,'Ishlatildi',4,'kg') +
+      bars(list,'Oy oxiriga qoldiq',5,'dona') + bars(list,'Oy oxiriga qoldiq',5,'kg')) + '</div>';
+}
+
 function draw(){
   if (!data) return;
-  const f = $('q').value.toLowerCase();
-  const list = (view === 'stock' ? data.stock : data.report).filter(x => x.n.toLowerCase().includes(f));
-  if (!list.length) { $('out').innerHTML = '<div class="pad">Ma’lumot topilmadi.</div>'; return; }
-  if (view === 'chart') {
-    $('out').innerHTML = bars(list, 'Ishlatildi', 4, 'dona') + bars(list, 'Ishlatildi', 4, 'kg') +
-      bars(list, 'Oy oxiriga qoldiq', 5, 'dona') + bars(list, 'Oy oxiriga qoldiq', 5, 'kg');
-  } else if (view === 'stock') {
-    $('out').innerHTML = '<table><tr><th>Mahsulot</th><th>Qoldiq</th></tr>' + list.map(x =>
-      '<tr class="' + (x.low ? 'low' : '') + '"><td>' + esc(x.n) + (x.low ? ' (kam qoldi)' : '') +
-      '</td><td>' + num(x.q) + '<small>' + esc(x.u) + '</small></td></tr>').join('') + '</table>';
+  const o = $('out'), a = data.admin;
+  if (page === 'home') {
+    const low = data.stock.filter(x => x.low);
+    o.innerHTML = '<div class="hero">' + esc(data.month) + '<b>' + data.stock.length + ' mahsulot</b>' + low.length + ' tasi kam qolgan</div>' +
+      '<div class="grid">' + act('kirim','Kirim','↓') + act('chiqim','Chiqim','↑') + act('qaytar','Qaytarish','↺') + act('tarix','Tarix','≡') +
+      (a ? act('product','Mahsulot','+') + act('sarf','Sarf','%') + act('buyurtma','Buyurtma','✓') + act('file','Excel','X') : '') +
+      '</div><h2>Kam qolganlar</h2>' + (low.map(stockItem).join('') || '<div class="item">Hammasi yetarli</div>');
+  } else if (page === 'tasks') {
+    o.innerHTML = (a ? '<div class="seg"><button class="lime" data-do="vazifa">Vazifa berish</button></div>' : '') +
+      (data.tasks.map(t => '<div class="item"><span>' + esc(t.text) + '<small>' + esc(t.who) + (t.due ? ', muddat ' + t.due : '') +
+        '</small></span><button data-done="' + t.row + '">Bajardim</button></div>').join('') || '<div class="item">Ochiq vazifa yo‘q</div>');
   } else {
-    const G = ['Ой бошига қолдиқ', 'Цех ичида қолдиқ', 'Жами келган хомашё', data.today, 'Ишлатилди', 'Ой охирига қолдиқ'];
-    $('out').innerHTML = '<table class="sheet"><tr><th class="nm" rowspan="2">Маҳсулот турлари</th>' +
-      G.map(t => '<th colspan="2">' + t + '</th>').join('') + '</tr><tr>' +
-      G.map(() => '<th>Дона</th><th>кг</th>').join('') + '</tr>' +
-      list.map(x => '<tr><td class="nm">' + (data.report.indexOf(x) + 1) + '. ' + esc(x.n) + '</td>' +
-        x.v.map(p => p.map(n => '<td>' + (n ? num(n) : '') + '</td>').join('')).join('') + '</tr>').join('') + '</table>';
+    o.innerHTML = (page === 'report' ? '<div class="seg"><button data-chart="0" class="' + (chart ? '' : 'lime') +
+      '">Jadval</button><button data-chart="1" class="' + (chart ? 'lime' : '') + '">Grafik</button></div>' : '') +
+      '<input id="q" placeholder="Mahsulot qidirish" value="' + esc(query) + '"><div id="res"></div>';
+    $('q').oninput = e => { query = e.target.value.toLowerCase(); results(); };
+    results();
   }
 }
 
 async function load(){
   try {
-    const d = await api('data');
-    if (d.error) { $('sub').textContent = ''; $('out').innerHTML = '<div class="pad">' + esc(d.error) + '</div>'; return; }
-    data = d;
-    $('sub').textContent = d.month + ': ' + d.stock.length + ' ta mahsulot, ' + d.stock.filter(x => x.low).length + ' tasi kam qolgan';
-    $('prod').innerHTML = '<option value="">Mahsulotni tanlang</option>' +
-      d.products.map((p, i) => '<option value="' + i + '">' + esc(p.n) + ' (' + esc(p.u) + ')</option>').join('');
-    draw();
-  } catch (e) { $('sub').textContent = 'Ma’lumot kelmadi. Qayta oching.'; }
+    const d = await api({});
+    if (d.error) { $('out').textContent = d.error; return; }
+    data = d; draw();
+  } catch (e) { $('out').textContent = 'Ma’lumot kelmadi. Qayta oching.'; }
 }
 
-function openForm(t){
-  if (!data || busy) return;
-  type = t; reqId = Date.now() + '-' + Math.random().toString(36).slice(2);
-  $('form').hidden = false; $('msg').hidden = true; $('qty').value = ''; $('prod').value = '';
-  $('save').textContent = t === 'kirim' ? 'Kirimni saqlash' : 'Chiqimni saqlash';
-  $('save').className = t === 'kirim' ? 'in' : 'out';
+function modal(title, fields, button, make){
+  const box = $('modal').firstElementChild, id = uid();
+  box.innerHTML = '<h2>' + title + '</h2>' + fields + '<div class="pad" id="ans" hidden></div><div class="seg"><button id="no">Yopish</button>' +
+    (button ? '<button class="lime" id="yes">' + button + '</button>' : '') + '</div>';
+  $('modal').hidden = false;
+  $('no').onclick = () => { $('modal').hidden = true; };
+  const run = async () => {
+    const v = make();
+    const say = t => { if ($('ans')) { $('ans').hidden = false; $('ans').textContent = t; } };
+    if (!v) return say('Maydonlarni to‘ldiring.');
+    if (busy) return say('Oldingi amal tugashini kuting.');
+    busy = true; if ($('yes')) $('yes').disabled = true; say('Kuting…');
+    try {
+      const r = await api({id, ...v});
+      say(r.message || r.error);
+      if (r.message) { if ($('yes')) $('yes').remove(); await load(); }
+    } catch (e) { say('Javob kelmadi. Qayta urinishdan oldin tekshiring.'); }
+    busy = false; if ($('yes')) $('yes').disabled = false;
+  };
+  if (button) $('yes').onclick = run; else run();
 }
-const say = t => { $('msg').textContent = t; $('msg').hidden = false; $('msg').style.marginBottom = '10px'; };
+const options = list => list.map((t, i) => '<option value="' + i + '">' + esc(t) + '</option>').join('');
+const val = id => $(id).value.trim();
 
-$('bin').onclick = () => openForm('kirim');
-$('bout').onclick = () => openForm('chiqim');
-$('cancel').onclick = () => { $('form').hidden = true; };
-$('prod').onchange = $('qty').oninput = () => { reqId = Date.now() + '-' + Math.random().toString(36).slice(2); };
-$('save').onclick = async () => {
-  const p = data.products[$('prod').value], qty = $('qty').value.trim();
-  if (!p || !/^\d+([.,]\d+)?$/.test(qty) || !parseFloat(qty.replace(',', '.'))) return say('Mahsulotni tanlang va 0 dan katta son yozing.');
-  busy = true; $('save').disabled = true; say('Saqlanmoqda…');
-  try {
-    const r = await api({a:'move', type, name: p.n, unit: p.u, qty, id: reqId});
-    say(r.message || r.error);
-    if (r.message) { $('form').hidden = true; await load(); }
-  } catch (e) { say('Javob kelmadi. Qayta bosishdan oldin bot chatini tekshiring.'); }
-  busy = false; $('save').disabled = false;
+const actions = {
+  kirim: () => move('kirim', 'Kirim'),
+  chiqim: () => move('chiqim', 'Chiqim'),
+  qaytar: () => modal('Oxirgi yozuvingiz qaytarilsinmi?', '', 'Ha, qaytarish', () => ({a:'cmd', cmd:'qaytar'})),
+  tarix: () => modal('Oxirgi amallar', '', '', () => ({a:'cmd', cmd:'tarix'})),
+  sarf: () => modal('Sarf tahlili', '', '', () => ({a:'cmd', cmd:'sarf'})),
+  buyurtma: () => modal('Buyurtma ro‘yxati', '', '', () => ({a:'cmd', cmd:'buyurtma'})),
+  file: () => modal('Excel hisobot', '', '', () => ({a:'file'})),
+  product: () => modal('Yangi mahsulot', '<input id="f1" placeholder="Nomi"><select id="f2"><option>dona</option><option>kg</option></select><input id="f3" inputmode="decimal" placeholder="Minimal qoldiq">',
+    'Qo‘shish', () => val('f1') && {a:'product', name: val('f1'), unit: val('f2'), min: val('f3')}),
+  vazifa: () => modal('Vazifa berish', '<select id="f1">' + options(data.workers) + '</select><input id="f2" placeholder="Vazifa matni"><input id="f3" placeholder="Muddat, masalan 15.12 (ixtiyoriy)">',
+    'Yuborish', () => val('f2') && {a:'cmd', cmd:'vazifa', arg: [data.workers[val('f1')], val('f2').replace(/\|/g,'/'), val('f3')].join('|')})
 };
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
-  document.querySelector('.on').classList.remove('on');
-  b.classList.add('on'); view = b.dataset.v; draw();
+function move(type, title){
+  modal(title, '<select id="f1"><option value="">Mahsulotni tanlang</option>' + options(data.products.map(p => p.n + ' (' + p.u + ')')) +
+    '</select><input id="f2" inputmode="decimal" placeholder="Miqdor">', 'Saqlash', () => {
+    const p = data.products[val('f1') === '' ? -1 : val('f1')];
+    return p && parseFloat(val('f2').replace(',', '.')) > 0 && {a:'move', type, name: p.n, unit: p.u, qty: val('f2')};
+  });
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !data) return;
+  const d = b.dataset;
+  if (d.p) { page = d.p; query = ''; document.querySelectorAll('nav button').forEach(x => x.className = x === b ? 'lime' : ''); draw(); }
+  else if (d.chart) { chart = d.chart === '1'; draw(); }
+  else if (d.do) actions[d.do]();
+  else if (d.done) modal('Vazifa bajarildimi?', '', 'Ha, bajardim', () => ({a:'cmd', cmd:'bajarildi', arg: d.done}));
 });
-$('q').oninput = draw;
-$('file').onclick = async () => {
-  $('file').disabled = true; say('Fayl tayyorlanmoqda, biroz kuting…');
-  try { const r = await api({a:'file'}); say(r.message || r.error); }
-  catch (e) { say('Javob kelmadi. Bot chatini tekshiring.'); }
-  $('file').disabled = false;
-};
 load();
 </script>
 </body>
