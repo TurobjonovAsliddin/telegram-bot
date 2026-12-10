@@ -38,10 +38,33 @@ nav button{flex:1;padding:12px 2px;color:var(--mute)}
 #modal{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;z-index:5}
 #modal>div{width:100%;max-height:85%;overflow:auto;background:var(--bg);border-radius:24px 24px 0 0;padding:18px}
 #modal .seg{margin:6px 0 0}
+.snow{position:fixed;top:-12px;border-radius:50%;background:#fff;pointer-events:none;z-index:9;animation:snow linear infinite}
+.day .snow{background:#8fb8e0}
+@keyframes snow{to{transform:translate(30px,105vh)}}
+@media(prefers-reduced-motion:reduce){.snow{display:none}}
+#garland{display:none;justify-content:space-between;margin:-14px -14px 12px;border-top:2px solid #3d6b4a}
+.winter #garland{display:flex}
+#garland i{width:9px;height:13px;border-radius:50%;background:#ff5d6c;box-shadow:0 0 9px 2px currentColor;color:#ff5d6c;animation:blink 1.6s infinite alternate}
+#garland i:nth-child(4n+2){background:#ffd447;color:#ffd447;animation-delay:.4s}
+#garland i:nth-child(4n+3){background:#4ee07a;color:#4ee07a;animation-delay:.8s}
+#garland i:nth-child(4n){background:#4cc9ff;color:#4cc9ff;animation-delay:1.2s}
+@keyframes blink{to{opacity:.35}}
+.winter #theme{top:22px}
+.ny{position:relative;background:linear-gradient(135deg,#131c4f,#27377e);color:#fff;border-radius:24px;padding:20px 16px 16px;margin:10px 0 14px}
+.ny h2{margin:0 0 10px;font-size:21px}
+.ny svg{position:absolute;right:10px;bottom:10px;width:80px}
+#cd{display:flex;gap:6px;margin-bottom:12px}
+#cd span{background:#ffffff1f;border-radius:12px;padding:7px 0;width:50px;text-align:center;font-size:11px}
+#cd b{display:block;font-size:20px}
+#snowbtn{background:#ffffff26;color:#fff;padding:8px 12px}
+.winter .ny::before,.winter .hero::before{content:"";position:absolute;top:-7px;left:18px;width:55%;height:15px;background:radial-gradient(circle at 10px 4px,#fff 10px,transparent 11px) 0 0/24px 15px,linear-gradient(#fff,#fff) 0 0/100% 7px no-repeat;border-radius:10px;filter:drop-shadow(0 2px 1px #0003)}
+.hero{position:relative}
+.nosnow .snow{display:none}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
+<div id="garland"></div>
 <h1>HEAT ANSOR ombor</h1>
 <button id="theme"></button>
 <main id="out">Yuklanmoqda…</main>
@@ -94,12 +117,33 @@ function results(){
       bars(list,'Oy oxiriga qoldiq',5,'dona') + bars(list,'Oy oxiriga qoldiq',5,'kg')) + '</div>';
 }
 
+const month = new Date().getMonth(), winter = [11, 0, 1].includes(month);
+const snowText = () => document.documentElement.classList.contains('nosnow') ? 'Qor: o‘chiq' : '❄ Qor: yoqiq';
+function banner(){
+  if (!winter) return '';
+  const name = tg.initDataUnsafe.user ? tg.initDataUnsafe.user.first_name : '';
+  setTimeout(tick);
+  return '<div class="ny"><h2>' + (month === 11 ? 'Yangi yil yaqin!' : 'Yangi yil muborak!') + '</h2>' +
+    (month === 11 ? '<div id="cd"></div>' : '') + '<button id="snowbtn" data-snow="1">' + snowText() + '</button>' +
+    '<svg viewBox="0 0 80 110"><path fill="#2f9e62" d="M40 8 62 40H52L70 66H58L76 94H4L22 66H10L28 40H18Z"/><path fill="#7a4a24" d="M34 94h12v14H34z"/>' +
+    '<path fill="#ffd447" d="m40 0 3 7h7l-6 4 2 8-6-5-6 5 2-8-6-4h7z"/><g fill="#ff5d6c"><circle cx="34" cy="36" r="4"/><circle cx="52" cy="58" r="4"/><circle cx="24" cy="82" r="4"/></g>' +
+    '<g fill="#4cc9ff"><circle cx="46" cy="28" r="3"/><circle cx="30" cy="58" r="3"/><circle cx="56" cy="84" r="3"/></g></svg></div>' +
+    '<h2>Salom, ' + esc(name) + ' 👋</h2>';
+}
+function tick(){
+  if (!$('cd')) return;
+  const left = Math.max(0, Math.floor((new Date(new Date().getFullYear() + 1, 0, 1) - Date.now()) / 1000));
+  $('cd').innerHTML = [[left / 86400, 'kun'], [left / 3600 % 24, 'soat'], [left / 60 % 60, 'daqiqa'], [left % 60, 'soniya']]
+    .map(([v, t]) => '<span><b>' + Math.floor(v) + '</b>' + t + '</span>').join('');
+}
+setInterval(tick, 1000);
+
 function draw(){
   if (!data) return;
   const o = $('out'), a = data.admin;
   if (page === 'home') {
     const low = data.stock.filter(x => x.low);
-    o.innerHTML = '<div class="hero">' + esc(data.month) + '<b>' + data.stock.length + ' mahsulot</b>' + low.length + ' tasi kam qolgan</div>' +
+    o.innerHTML = banner() + '<div class="hero">' + esc(data.month) + '<b>' + data.stock.length + ' mahsulot</b>' + low.length + ' tasi kam qolgan</div>' +
       '<div class="grid">' + act('kirim','Kirim','↓') + act('chiqim','Chiqim','↑') + act('qaytar','Qaytarish','↺') + act('tarix','Tarix','≡') +
       (a ? act('product','Mahsulot','+') + act('sarf','Sarf','%') + act('buyurtma','Buyurtma','✓') + act('file','Excel','X') : '') +
       '</div><h2>Kam qolganlar</h2>' + (low.map(stockItem).join('') || '<div class="item">Hammasi yetarli</div>');
@@ -172,12 +216,31 @@ function move(type, title){
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !data) return;
   const d = b.dataset;
+  if (d.snow) {
+    const off = document.documentElement.classList.toggle('nosnow');
+    try { localStorage.setItem('nosnow', off ? '1' : ''); } catch (err) {}
+    b.textContent = snowText(); return;
+  }
   if (d.p) { page = d.p; query = ''; document.querySelectorAll('nav button').forEach(x => x.className = x === b ? 'lime' : ''); draw(); }
   else if (d.chart) { chart = d.chart === '1'; draw(); }
   else if (d.do) actions[d.do]();
   else if (d.done) modal('Vazifa bajarildimi?', '', 'Ha, bajardim', () => ({a:'cmd', cmd:'bajarildi', arg: d.done}));
 });
+try { if (localStorage.getItem('nosnow')) document.documentElement.classList.add('nosnow'); } catch (e) {}
 load();
+
+// Qish bezaklari faqat dekabr, yanvar va fevralda ko'rinadi
+if (winter) {
+  document.documentElement.classList.add('winter');
+  $('garland').innerHTML = '<i></i>'.repeat(16);
+  for (let i = 0; i < 60; i++) {
+    const f = document.createElement('div'), size = 2 + Math.random() * 5;
+    f.className = 'snow';
+    f.style.cssText = 'left:' + Math.random() * 100 + '%;width:' + size + 'px;height:' + size + 'px;opacity:' + (0.35 + Math.random() * 0.5) +
+      ';animation-duration:' + (8 + Math.random() * 10) + 's;animation-delay:-' + Math.random() * 18 + 's';
+    document.body.appendChild(f);
+  }
+}
 </script>
 </body>
 </html>
