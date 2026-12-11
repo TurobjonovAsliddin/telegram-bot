@@ -99,7 +99,7 @@ const Bino = (() => {
           }));
         }
         const qty = list.map(i => i.q.toLocaleString('ru-RU', {maximumFractionDigits: 1}) + ' ' + i.u).join(' | ');
-        [-1, 1].forEach(side => plate([name, qty], low ? '#c62843' : '#10162b', x + side * 0.79, y - 0.05, z, side));
+        [-1, 1].forEach(side => plate([name, qty], low ? '#c62843' : '#10162b', x + side * 0.79, y + 0.22, z, side));
       }
     });
 
