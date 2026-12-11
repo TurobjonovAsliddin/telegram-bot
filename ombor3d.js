@@ -1,0 +1,107 @@
+// HEAT ANSOR virtual ombor (three.js r128)
+const Ombor3D = (() => {
+  let yaw = 0.35, pitch = 0.22, dist = 17;
+  const COLORS = [['natural','#e6d3a8'],['oq ','#f5f5f5'],['qora','#26262b'],['qizil','#e53935'],["to'q ko'k",'#1a2f80'],
+    ['kul','#9aa0a6'],["ko'k",'#2979ff'],['yashil','#2eaf5d'],['sariq','#ffd426'],['sabzi','#ff7a1a']];
+
+  function show(el, data, pick) {
+    if (!window.THREE) { el.textContent = '3D yuklanmadi. Internetni tekshirib, qayta oching.'; return; }
+    const T = THREE, w = el.clientWidth, h = el.clientHeight;
+    const scene = new T.Scene(), cam = new T.PerspectiveCamera(45, w / h, 0.1, 100);
+    const ren = new T.WebGLRenderer({antialias: true, alpha: true});
+    ren.setPixelRatio(Math.min(devicePixelRatio, 2)); ren.setSize(w, h); el.appendChild(ren.domElement);
+    scene.add(new T.HemisphereLight(0xffffff, 0x334466, 0.85));
+    const sun = new T.DirectionalLight(0xffffff, 0.55); sun.position.set(5, 10, 8); scene.add(sun);
+    const mat = (c, o) => new T.MeshLambertMaterial(Object.assign({color: c}, o));
+    const add = (g, m, x, y, z, parent) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); (parent || scene).add(o); return o; };
+    const box = (a, b, c) => new T.BoxGeometry(a, b, c);
+    const cyl = (r, ht) => new T.CylinderGeometry(r, r, ht, 20);
+
+    const items = {};
+    data.stock.forEach(s => (items[s.n] = items[s.n] || []).push(s));
+    const names = Object.keys(items), cols = 4, rows = Math.ceil(names.length / cols);
+    const W = 3, H = 2.2, left = -cols * W / 2, top = rows * H;
+
+    add(box(cols * W + 6, 0.2, 9), mat('#59606e'), 0, -0.2, 1);
+    add(box(cols * W + 6, top + 2, 0.2), mat('#2a3355'), 0, top / 2 + 0.7, -1.4);
+    for (let c = 0; c <= cols; c++) add(box(0.14, top + 0.4, 1.6), mat('#ff8a1f'), left + c * W, top / 2, 0);
+    for (let r = 0; r < rows; r++) add(box(cols * W, 0.12, 1.6), mat('#3d7bd9'), 0, r * H, 0);
+
+    const hits = [], alarms = [];
+    names.forEach((name, i) => {
+      const list = items[name], g = new T.Group(), low = list.some(s => s.low || s.q <= 0);
+      g.position.set(left + (i % cols) * W + W / 2, (rows - 1 - Math.floor(i / cols)) * H + 0.06, 0);
+      scene.add(g);
+      const rep = data.report.find(x => x.n === name);
+      const ratio = Math.max(0, ...list.map(s => {
+        const k = s.u.toLowerCase() === 'kg' ? 1 : 0, total = rep ? rep.v[0][k] + rep.v[2][k] : 0;
+        return total ? s.q / total : (s.q > 0 ? 1 : 0);
+      }));
+      const count = Math.min(6, Math.ceil(ratio * 6)), key = name.toLowerCase();
+      const color = (COLORS.find(c => key.startsWith(c[0])) || [0, '#b98a55'])[1];
+      for (let n = 0; n < count; n++) {
+        const x = (n % 3 - 1) * 0.8, z = n < 3 ? 0.35 : -0.4;
+        if (/ ip$/.test(key)) {
+          add(cyl(0.25, 0.75), mat(color), x, 0.43, z, g);
+          [0.04, 0.83].forEach(y => add(cyl(0.34, 0.08), mat('#c9a26b'), x, y, z, g));
+        } else if (/skovch|bog/.test(key)) {
+          add(new T.TorusGeometry(0.24, 0.11, 10, 24), mat(/skovch/.test(key) ? '#c98d3c' : '#444b59'), x, 0.36, z, g);
+        } else if (/salafan/.test(key)) {
+          add(cyl(0.3, 0.9), mat('#bfe8ff', {transparent: true, opacity: 0.6}), x, 0.45, z, g);
+        } else {
+          add(box(0.7, 0.6, 0.65), mat('#b98a55'), x, 0.3, z, g);
+          add(box(0.12, 0.61, 0.66), mat('#e8d3a6'), x, 0.3, z, g);
+        }
+      }
+      const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+      const d = c.getContext('2d');
+      d.fillStyle = low ? '#c62843' : '#10162b'; d.fillRect(0, 0, 512, 128);
+      d.fillStyle = '#fff'; d.textAlign = 'center';
+      d.font = 'bold 46px Arial'; d.fillText(name, 256, 52, 490);
+      d.font = '38px Arial';
+      d.fillText(list.map(s => s.q.toLocaleString('ru-RU', {maximumFractionDigits: 1}) + ' ' + s.u).join(' | '), 256, 104, 490);
+      const label = add(new T.PlaneGeometry(2.5, 0.62), new T.MeshBasicMaterial({map: new T.CanvasTexture(c)}), 0, -0.1, 0.85, g);
+      if (low) alarms.push(label);
+      const zone = add(box(W - 0.2, H - 0.2, 1.7), new T.MeshBasicMaterial({visible: false}), 0, H / 2 - 0.3, 0, g);
+      zone.userData.name = name;
+      hits.push(zone, label); label.userData.name = name;
+    });
+
+    const cv = ren.domElement, ray = new T.Raycaster();
+    let last = null, moved = 0;
+    cv.style.touchAction = 'none';
+    cv.onpointerdown = e => { last = [e.clientX, e.clientY]; moved = 0; cv.setPointerCapture(e.pointerId); };
+    cv.onpointermove = e => {
+      if (!last) return;
+      const dx = e.clientX - last[0], dy = e.clientY - last[1];
+      moved += Math.abs(dx) + Math.abs(dy); last = [e.clientX, e.clientY];
+      yaw = Math.max(-1.1, Math.min(1.1, yaw - dx * 0.006));
+      pitch = Math.max(-0.05, Math.min(0.9, pitch + dy * 0.004));
+    };
+    cv.onpointerup = e => {
+      last = null; if (moved > 8) return;
+      const r = cv.getBoundingClientRect();
+      ray.setFromCamera({x: (e.clientX - r.left) / r.width * 2 - 1, y: 1 - (e.clientY - r.top) / r.height * 2}, cam);
+      const hit = ray.intersectObjects(hits)[0];
+      if (hit) pick(hit.object.userData.name, items[hit.object.userData.name]);
+    };
+    const zoom = k => { dist = Math.max(6, Math.min(34, dist * k)); };
+    cv.onwheel = e => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.1 : 0.9); };
+    [['+', 0.85], ['−', 1.18]].forEach(([t, k], i) => {
+      const b = document.createElement('button');
+      b.textContent = t; b.style.cssText = 'position:absolute;right:8px;width:44px;top:' + (8 + i * 52) + 'px';
+      b.onclick = () => zoom(k); el.appendChild(b);
+    });
+
+    (function frame(t) {
+      if (!el.isConnected) { ren.dispose(); ren.forceContextLoss(); return; }
+      const mid = top / 2;
+      cam.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, mid + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist);
+      cam.lookAt(0, mid - 0.3, 0);
+      alarms.forEach(a => { a.visible = Math.sin((t || 0) / 250) > -0.5; });
+      ren.render(scene, cam);
+      requestAnimationFrame(frame);
+    })();
+  }
+  return {show};
+})();
