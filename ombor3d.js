@@ -97,6 +97,7 @@ const Ombor3D = (() => {
     (function frame(t) {
       if (!el.isConnected) { ren.dispose(); ren.forceContextLoss(); return; }
       const mid = top / 2;
+      fit(el, ren, cam);
       // kirish oynasida kamera sekin aylanadi
       const a = intro ? Math.sin((t || 0) / 3500) * 0.55 : yaw, p = intro ? 0.2 : pitch;
       const far = intro ? Math.max(17, 13 / cam.aspect) : dist;
@@ -107,5 +108,62 @@ const Ombor3D = (() => {
       requestAnimationFrame(frame);
     })();
   }
-  return {show};
+  // oyna kattalashsa, rasm ham kattalashadi
+  function fit(el, ren, cam) {
+    const w = el.clientWidth, h = el.clientHeight, s = ren.getSize(new THREE.Vector2());
+    if (!w || !h || (s.x === w && s.y === h)) return;
+    ren.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix();
+  }
+
+  // Kirish oynasi: katta ombor yo'lagi bo'ylab sekin harakat
+  function intro(el) {
+    if (!window.THREE) return;
+    const T = THREE, scene = new T.Scene(), cam = new T.PerspectiveCamera(65, 1, 0.1, 90);
+    scene.background = new T.Color('#0d1330'); scene.fog = new T.Fog('#0d1330', 10, 48);
+    const ren = new T.WebGLRenderer({antialias: true});
+    ren.setPixelRatio(Math.min(devicePixelRatio, 2)); el.appendChild(ren.domElement);
+    scene.add(new T.HemisphereLight(0xdfe8ff, 0x303040, 0.95));
+    const sun = new T.DirectionalLight(0xffe2b0, 0.5); sun.position.set(3, 8, 5); scene.add(sun);
+    const cube = new T.BoxGeometry(1, 1, 1), roll = new T.CylinderGeometry(0.32, 0.32, 1.5, 16), mats = {};
+    const mat = c => mats[c] || (mats[c] = new T.MeshLambertMaterial({color: c}));
+    const add = (g, c, x, y, z, sx, sy, sz) => {
+      const o = new T.Mesh(g, mat(c)); o.position.set(x, y, z); o.scale.set(sx || 1, sy || 1, sz || 1); scene.add(o); return o;
+    };
+    add(cube, '#4a5063', 0, -0.1, -28, 16, 0.2, 70);
+    [-1.5, 1.5].forEach(x => add(cube, '#ffd426', x, 0.02, -28, 0.1, 0.02, 70));
+    const boxes = ['#b98a55', '#c99a62', '#a5784a'], fabrics = ['#e53935', '#2979ff', '#2eaf5d', '#ffd426', '#e6d3a8'];
+    for (let i = 0; i < 15; i++) {
+      const z = 4 - i * 4;
+      [-1, 1].forEach(side => {
+        add(cube, '#ff8a1f', side * 2.3, 2.8, z, 0.14, 5.6, 0.14);
+        add(cube, '#ff8a1f', side * 3.7, 2.8, z, 0.14, 5.6, 0.14);
+        [0.15, 1.9, 3.65].forEach((y, level) => {
+          add(cube, '#3d7bd9', side * 3, y, z - 2, 1.6, 0.14, 4);
+          [-1, -3].forEach((dz, j) => {
+            const n = i % 5 + level + j + (side > 0 ? 2 : 0);   // naqsh takrorlanadi
+            if (n % 4 === 0) {
+              [0, 0.64].forEach((up, k) => add(roll, fabrics[(n / 4 + k) % 5], side * 3, y + 0.4 + up, z + dz).rotation.x = Math.PI / 2);
+            } else {
+              const h = 0.8 + (n % 3) * 0.25;
+              add(cube, boxes[n % 3], side * 3, y + h / 2 + 0.07, z + dz, 1.3, h, 1.6);
+              add(cube, '#f1e4c3', side * 2.34, y + h / 2 + 0.07, z + dz, 0.02, 0.22, 0.5);
+            }
+          });
+        });
+      });
+      add(new T.BoxGeometry(1.6, 0.08, 0.3), '#222a45', 0, 6.1, z);
+      const lamp = new T.Mesh(cube, new T.MeshBasicMaterial({color: '#fff3c4', fog: false}));
+      lamp.position.set(0, 6.02, z); lamp.scale.set(1.3, 0.06, 0.18); scene.add(lamp);
+    }
+    (function frame(t) {
+      if (!el.isConnected) { ren.dispose(); ren.forceContextLoss(); return; }
+      fit(el, ren, cam);
+      const z = 3 - ((t || 0) / 1800 % 20);   // 20 birlikdan keyin naqsh bir xil, uzilish sezilmaydi
+      cam.position.set(Math.sin((t || 0) / 4000) * 0.4, 2.4, z);
+      cam.lookAt(0, 2.3, z - 10);
+      ren.render(scene, cam);
+      requestAnimationFrame(frame);
+    })();
+  }
+  return {show, intro};
 })();
