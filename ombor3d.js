@@ -4,7 +4,7 @@ const Ombor3D = (() => {
   const COLORS = [['natural','#e6d3a8'],['oq ','#f5f5f5'],['qora','#26262b'],['qizil','#e53935'],["to'q ko'k",'#1a2f80'],
     ['kul','#9aa0a6'],["ko'k",'#2979ff'],['yashil','#2eaf5d'],['sariq','#ffd426'],['sabzi','#ff7a1a']];
 
-  function show(el, data, pick) {
+  function show(el, data, pick, intro) {
     if (!window.THREE) { el.textContent = '3D yuklanmadi. Internetni tekshirib, qayta oching.'; return; }
     const T = THREE, w = el.clientWidth, h = el.clientHeight;
     const scene = new T.Scene(), cam = new T.PerspectiveCamera(45, w / h, 0.1, 100);
@@ -87,7 +87,8 @@ const Ombor3D = (() => {
     };
     const zoom = k => { dist = Math.max(6, Math.min(34, dist * k)); };
     cv.onwheel = e => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.1 : 0.9); };
-    [['+', 0.85], ['−', 1.18]].forEach(([t, k], i) => {
+    if (intro) cv.style.pointerEvents = 'none';
+    if (!intro) [['+', 0.85], ['−', 1.18]].forEach(([t, k], i) => {
       const b = document.createElement('button');
       b.textContent = t; b.style.cssText = 'position:absolute;right:8px;width:44px;top:' + (8 + i * 52) + 'px';
       b.onclick = () => zoom(k); el.appendChild(b);
@@ -96,7 +97,10 @@ const Ombor3D = (() => {
     (function frame(t) {
       if (!el.isConnected) { ren.dispose(); ren.forceContextLoss(); return; }
       const mid = top / 2;
-      cam.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, mid + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist);
+      // kirish oynasida kamera sekin aylanadi
+      const a = intro ? Math.sin((t || 0) / 3500) * 0.55 : yaw, p = intro ? 0.2 : pitch;
+      const far = intro ? Math.max(17, 13 / cam.aspect) : dist;
+      cam.position.set(Math.sin(a) * Math.cos(p) * far, mid + Math.sin(p) * far, Math.cos(a) * Math.cos(p) * far);
       cam.lookAt(0, mid - 0.3, 0);
       alarms.forEach(a => { a.visible = Math.sin((t || 0) / 250) > -0.5; });
       ren.render(scene, cam);
