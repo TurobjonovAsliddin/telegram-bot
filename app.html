@@ -64,10 +64,18 @@ nav button{flex:1;padding:12px 2px;color:var(--mute)}
 .hero{position:relative}
 .nosnow .snow{display:none}
 #three{position:relative;height:62vh;border-radius:20px;overflow:hidden;background:linear-gradient(#131c4f,#0b0e1a)}
+#splash{position:fixed;inset:0;z-index:8;background:linear-gradient(#131c4f,#070912);color:#fff;text-align:center}
+#bg3d{position:absolute;inset:0}
+.welcome{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:9vh 18px 8vh;background:linear-gradient(#070912e6,#07091200 40%,#07091200 65%,#070912e6)}
+.welcome h1{font-size:30px;line-height:1.25;margin:0;text-shadow:0 3px 14px #000;animation:rise 1.2s both}
+.welcome h1 b{display:block;font-size:40px;color:var(--lime);letter-spacing:2px}
+#enter{font-size:18px;padding:16px 56px;animation:rise 1.2s .5s both}
+@keyframes rise{from{opacity:0;transform:translateY(24px) scale(.94)}}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
+<div id="splash"><div id="bg3d"></div><div class="welcome"><h1><b>HEAT ANSOR</b>TIKUV BO‘LIMIGA<br>XUSH KELIBSIZ</h1><button class="lime" id="enter">Kirish</button></div></div>
 <div id="garland"></div>
 <h1>HEAT ANSOR ombor</h1>
 <button id="theme"></button>
@@ -195,12 +203,17 @@ function draw(){
   }
 }
 
+function closeSplash(){ if ($('splash')) $('splash').remove(); }
+$('enter').onclick = closeSplash;
+
 async function load(){
   try {
     const d = await api({});
-    if (d.error) { $('out').textContent = d.error; return; }
+    if (d.error) { $('out').textContent = d.error; closeSplash(); return; }
+    const first = !data;
     data = d; draw();
-  } catch (e) { $('out').textContent = 'Ma’lumot kelmadi. Qayta oching.'; }
+    if (first && $('splash')) Ombor3D.show($('bg3d'), data, null, true);
+  } catch (e) { $('out').textContent = 'Ma’lumot kelmadi. Qayta oching.'; closeSplash(); }
 }
 
 function modal(title, fields, button, make){
