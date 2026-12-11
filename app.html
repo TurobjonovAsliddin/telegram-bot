@@ -6,7 +6,7 @@
 <title>HEAT ANSOR ombor</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="ombor3d.js"></script>
+<script src="ombor3d.js?v=2"></script>
 <style>
 :root{--bg:#0b0e1a;--card:#191d2b;--line:#2b3042;--ink:#f3f5fa;--mute:#8d93a8;--lime:#c6f432;--red:#ff6b81;--accent:#c6f432;color-scheme:dark}
 :root.day{--bg:#f2f4ee;--card:#fff;--line:#dde2d5;--ink:#161b10;--mute:#636a59;--red:#c62843;--accent:#4d7c0f;color-scheme:light}
@@ -205,14 +205,13 @@ function draw(){
 
 function closeSplash(){ if ($('splash')) $('splash').remove(); }
 $('enter').onclick = closeSplash;
+if (typeof Ombor3D !== 'undefined') Ombor3D.intro($('bg3d'));
 
 async function load(){
   try {
     const d = await api({});
     if (d.error) { $('out').textContent = d.error; closeSplash(); return; }
-    const first = !data;
     data = d; draw();
-    if (first && $('splash')) Ombor3D.show($('bg3d'), data, null, true);
   } catch (e) { $('out').textContent = 'Ma’lumot kelmadi. Qayta oching.'; closeSplash(); }
 }
 
