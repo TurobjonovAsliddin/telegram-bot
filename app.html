@@ -74,6 +74,7 @@ nav button{flex:1;padding:12px 2px;color:var(--mute)}
 .welcome h1 b{display:block;font-size:40px;color:var(--lime);letter-spacing:2px}
 #enter{font-size:18px;padding:16px 56px;animation:rise 1.2s .5s both}
 @keyframes rise{from{opacity:0;transform:translateY(24px) scale(.94)}}
+button.item{width:100%;text-align:left}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -106,8 +107,22 @@ const api = async v => (await fetch('/api/app', {method:'POST', headers:{'Conten
   body: JSON.stringify({initData: tg.initData, view: v})})).json();
 const uid = () => Date.now() + '-' + Math.random().toString(36).slice(2);
 const act = (key, label, icon) => '<button data-do="' + key + '"><i>' + icon + '</i>' + label + '</button>';
-const stockItem = x => '<div class="item' + (x.low ? ' low' : '') + '"><span>' + esc(x.n) + '<small>' + (x.low ? 'Kam qoldi' : 'Omborda') +
-  '</small></span><b>' + num(x.q) + ' ' + esc(x.u) + '</b></div>';
+const card = x => (data.cards || {})[x.n.trim() + '|' + x.u.trim().toLowerCase()] || {};
+const stockItem = x => '<button class="item' + (x.low ? ' low' : '') + '" data-card="' + data.stock.indexOf(x) + '"><span>' + esc(x.n) +
+  '<small>' + esc(card(x).sku || '') + (x.low ? ' · Kam qoldi' : '') + '</small></span><b>' + num(x.q) + ' ' + esc(x.u) + '</b></button>';
+function openCard(x){
+  const c = card(x), a = data.admin, place = (data.places || {})[x.n] || '–';
+  const info = '<div class="item"><span>Qoldiq: ' + num(x.q) + ' ' + esc(x.u) + '<small>Joyi: ' + esc(place) +
+    (a && c.price ? '<br>Qiymati: ' + num(x.q * c.price) + ' so‘m' : '') + '</small></span></div>';
+  const field = (id, label, value) => '<small>' + label + '</small><input id="' + id + '" value="' + esc(value == null ? '' : value) + '">';
+  if (!a) {
+    modal(esc(x.n), info + '<div class="item">' + esc(c.sku || '') + ', ' + esc(c.cat || '') + '</div>', 'OK', () => null);
+    $('yes').remove(); return;
+  }
+  modal(esc(x.n), info + field('c1', 'SKU', c.sku) + field('c2', 'Kategoriya', c.cat) + field('c3', 'Minimal qoldiq', c.min) +
+    field('c4', 'Narx (so‘m, 1 ' + esc(x.u) + ')', c.price || '') + field('c5', 'Ta’minotchi', c.sup) + field('c6', 'Telefon', c.phone) + field('c7', 'Izoh', c.note),
+    'Saqlash', () => ({a:'card', name: x.n, unit: x.u, sku: val('c1'), cat: val('c2'), min: val('c3'), price: val('c4'), sup: val('c5'), phone: val('c6'), note: val('c7')}));
+}
 
 function bars(list, title, col, unit){
   const k = unit === 'kg' ? 1 : 0;
@@ -126,8 +141,11 @@ function table(list){
 }
 
 function results(){
-  const list = (page === 'stock' ? data.stock : data.report).filter(x => x.n.toLowerCase().includes(query));
-  $('res').innerHTML = page === 'stock' ? list.map(stockItem).join('') :
+  const list = (page === 'stock' ? data.stock : data.report).filter(x => (x.n + (page === 'stock' ? ' ' + card(x).sku + ' ' + card(x).cat : '')).toLowerCase().includes(query));
+  const total = data.admin && page === 'stock' ? data.stock.reduce((s, x) => s + x.q * (card(x).price || 0), 0) : 0;
+  const noPrice = total ? data.stock.filter(x => !card(x).price).length : 0;
+  $('res').innerHTML = page === 'stock' ? (total ? '<div class="item"><span>Ombor qiymati<small>' + (noPrice ? noPrice + ' ta mahsulot narxsiz' : 'Hammasi hisobda') +
+    '</small></span><b>' + num(total) + ' so‘m</b></div>' : '') + list.map(stockItem).join('') :
     '<div class="card">' + (!chart ? table(list) : bars(list,'Ishlatildi',4,'dona') + bars(list,'Ishlatildi',4,'kg') +
       bars(list,'Oy oxiriga qoldiq',5,'dona') + bars(list,'Oy oxiriga qoldiq',5,'kg')) + '</div>';
 }
@@ -236,7 +254,7 @@ function draw(){
   } else {
     o.innerHTML = (page === 'report' ? '<div class="seg"><button data-chart="0" class="' + (chart ? '' : 'lime') +
       '">Jadval</button><button data-chart="1" class="' + (chart ? 'lime' : '') + '">Grafik</button></div>' : '') +
-      '<input id="q" placeholder="Mahsulot qidirish" value="' + esc(query) + '"><div id="res"></div>';
+      '<input id="q" placeholder="Nomi, SKU yoki kategoriya" value="' + esc(query) + '"><div id="res"></div>';
     $('q').oninput = e => { query = e.target.value.toLowerCase(); results(); };
     results();
   }
@@ -317,6 +335,7 @@ if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !data) return;
   const d = b.dataset;
+  if (d.card) { openCard(data.stock[d.card]); return; }
   if (d.view3) { view3 = d.view3; draw(); return; }
   if (d.music) { toggleMusic(); b.textContent = musicText(); return; }
   if (d.snow) {
