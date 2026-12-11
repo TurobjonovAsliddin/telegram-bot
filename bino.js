@@ -1,6 +1,8 @@
 // 1-bosqich: ombor binosi va ikki kamera rejimi (three.js r128)
 const Bino = (() => {
-  function show(el) {
+  let yaw = 0.5, pitch = 0.85, dist = 48, fyaw = 0, fpitch = 0;
+
+  function show(el, data, pick) {
     if (!window.THREE) { el.textContent = '3D yuklanmadi. Qayta oching.'; return; }
     const T = THREE, scene = new T.Scene(), cam = new T.PerspectiveCamera(55, 1, 0.1, 300);
     scene.background = new T.Color('#aebfd4');
@@ -29,20 +31,13 @@ const Bino = (() => {
     [-6.5, 8.8].forEach(x => b('#ffd21f', x, 0.05, 0, 0.18, 0.03, 31));
     b('#ffd21f', 0, 0.05, 12.8, 49, 0.03, 0.18);
 
-    const cartons = ['#b98a55', '#c99a62', '#a9794b'], rolls = ['#d64545', '#3b78d8', '#3f9e63', '#e0c04a'];
-    [[-22, 0], [-16.5, 0], [-11, 0], [12.5, 1], [18, 1], [23, 1]].forEach(([x, done], r) => {
+    [-22, -16.5, -11, 12.5, 18, 23].forEach(x => {
       for (let z = -13; z <= 7; z += 4) {
         [-0.7, 0.7].forEach(dx => { b('#6b7280', x + dx, 2.8, z, 0.12, 5.6, 0.12); b('#ffd21f', x + dx, 0.25, z, 0.3, 0.5, 0.3); });
         if (z === 7) continue;
         [0.15, 1.9, 3.65, 5.4].forEach((y, l) => {
           [-0.7, 0.7].forEach(dx => b('#ea580c', x + dx, y, z + 2, 0.1, 0.18, 4));
-          if (l === 3) return;
-          [1, 3].forEach((dz, j) => {
-            const n = r + l + j + (z + 13) / 4;
-            b('#a8753f', x, y + 0.16, z + dz, 1.4, 0.14, 1.7);
-            if (!done && n % 4 === 0) [-0.35, 0.35].forEach((o, k) => b(rolls[(n + k) % 4], x + o, y + 0.55, z + dz, 0.6, 0.62, 1.55));
-            else b(done ? '#d8b98a' : cartons[n % 3], x, y + 0.28 + (0.9 + n % 3 * 0.2) / 2, z + dz, 1.25, 0.9 + n % 3 * 0.2, 1.45);
-          });
+          if (l < 3) [1, 3].forEach(dz => b('#a8753f', x, y + 0.16, z + dz, 1.4, 0.14, 1.7));
         });
       }
       block(x, -3, 1.6, 20);
@@ -73,8 +68,44 @@ const Bino = (() => {
       s.position.set(x, i < 3 ? 6.4 : 5, i < 3 ? 9 : -15.7); scene.add(s);
     });
 
+    // haqiqiy mahsulotlar: har biri «Joylashuv» varag'idagi manzilida turadi
+    const hits = [], places = data.places || {}, at = {};
+    Object.entries(places).forEach(([name, code]) => { at[code] = name; });
+    const COLORS = [['natural','#e6d3a8'],['oq ','#f5f5f5'],['qora','#26262b'],['qizil','#e53935'],["to'q ko'k",'#1a2f80'],
+      ['kul','#9aa0a6'],["ko'k",'#2979ff'],['yashil','#2eaf5d'],['sariq','#ffd426'],['sabzi','#ff7a1a']];
+    const add = (geo, col, x, y, z) => { const m = new T.Mesh(geo, new T.MeshStandardMaterial({color: col})); m.position.set(x, y, z); m.castShadow = true; scene.add(m); return m; };
+    const plate = (text, bg, x, y, z, side) => {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+      const d = c.getContext('2d'); d.fillStyle = bg; d.fillRect(0, 0, 512, 128);
+      d.fillStyle = '#fff'; d.font = 'bold 48px Arial'; d.textAlign = 'center';
+      text.forEach((t, i) => d.fillText(t, 256, 54 + i * 56, 495));
+      const m = new T.Mesh(new T.PlaneGeometry(1.7, 0.43), new T.MeshBasicMaterial({map: new T.CanvasTexture(c)}));
+      m.position.set(x, y, z); m.rotation.y = side * Math.PI / 2; scene.add(m);
+    };
+    [-22, -16.5, -11].forEach((x, r) => {
+      [-1, 1].forEach(side => plate(['A-0' + (r + 1)], '#1d4ed8', x + side * 0.75, 5.8, 7, side));
+      for (let shelf = 1; shelf <= 3; shelf++) for (let pos = 1; pos <= 10; pos++) {
+        const code = 'A-0' + (r + 1) + '-0' + shelf + '-' + (pos < 10 ? '0' : '') + pos, name = at[code];
+        const y = 0.15 + (shelf - 1) * 1.75, z = -12 + (pos - 1) * 2;
+        const zone = new T.Mesh(new T.BoxGeometry(1.6, 1.6, 1.9), new T.MeshBasicMaterial({visible: false}));
+        zone.position.set(x, y + 0.85, z); zone.userData = {code, name}; scene.add(zone); hits.push(zone);
+        if (!name) continue;
+        const list = data.stock.filter(i => i.n === name), key = name.toLowerCase(), low = list.some(i => i.low || i.q <= 0);
+        if (list.some(i => i.q > 0)) {
+          const color = (COLORS.find(c => key.startsWith(c[0])) || [0, '#b98a55'])[1];
+          [-0.45, 0.45].forEach(dz => [-0.35, 0.35].forEach(dx => {
+            if (/ ip$/.test(key)) add(new T.CylinderGeometry(0.28, 0.28, 0.8, 16), color, x + dx, y + 0.63, z + dz);
+            else add(new T.BoxGeometry(0.62, 0.8, 0.8), color, x + dx, y + 0.63, z + dz);
+          }));
+        }
+        const qty = list.map(i => i.q.toLocaleString('ru-RU', {maximumFractionDigits: 1}) + ' ' + i.u).join(' | ');
+        [-1, 1].forEach(side => plate([name, qty], low ? '#c62843' : '#10162b', x + side * 0.79, y - 0.05, z, side));
+      }
+    });
+
     // kamera: «tepadan» va «ichkarida»
-    let walk = false, yaw = 0.5, pitch = 0.85, dist = 48, fyaw = 0, fpitch = 0;
+    let walk = false, moved = 0;
+    const ray = new T.Raycaster();
     const target = new T.Vector3(0, 0, 0), me = new T.Vector3(-13.7, 1.7, 13.5), look = new T.Vector3(), eye = new T.Vector3();
     cam.position.set(30, 45, 50);
     const keys = {}, pts = new Map();
@@ -88,12 +119,20 @@ const Bino = (() => {
       target.x = Math.max(-24, Math.min(24, target.x - (Math.cos(yaw) * dx + Math.sin(yaw) * dy) * s));
       target.z = Math.max(-16, Math.min(16, target.z + (Math.sin(yaw) * dx - Math.cos(yaw) * dy) * s));
     };
-    cv.onpointerdown = e => { pts.set(e.pointerId, e); cv.setPointerCapture(e.pointerId); };
-    cv.onpointerup = cv.onpointercancel = e => pts.delete(e.pointerId);
+    cv.onpointerdown = e => { if (!pts.size) moved = 0; else moved = 99; pts.set(e.pointerId, e); cv.setPointerCapture(e.pointerId); };
+    cv.onpointercancel = e => pts.delete(e.pointerId);
+    cv.onpointerup = e => {
+      pts.delete(e.pointerId); if (moved > 8) return;
+      const q = cv.getBoundingClientRect();
+      ray.setFromCamera({x: (e.clientX - q.left) / q.width * 2 - 1, y: 1 - (e.clientY - q.top) / q.height * 2}, cam);
+      const hit = ray.intersectObjects(hits)[0];
+      if (hit) pick(hit.object.userData.code, hit.object.userData.name);
+    };
     cv.oncontextmenu = e => e.preventDefault();
     cv.onpointermove = e => {
       const p = pts.get(e.pointerId); if (!p) return;
       const dx = e.clientX - p.clientX, dy = e.clientY - p.clientY;
+      moved += Math.abs(dx) + Math.abs(dy);
       if (pts.size === 2 && !walk) {
         const q = [...pts.values()].find(v => v.pointerId !== e.pointerId);
         zoom(Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY) / (Math.hypot(e.clientX - q.clientX, e.clientY - q.clientY) || 1));
