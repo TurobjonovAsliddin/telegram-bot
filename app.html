@@ -7,7 +7,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="ombor3d.js?v=2"></script>
-<script src="bino.js?v=1"></script>
+<script src="bino.js?v=2"></script>
 <style>
 :root{--bg:#0b0e1a;--card:#191d2b;--line:#2b3042;--ink:#f3f5fa;--mute:#8d93a8;--lime:#c6f432;--red:#ff6b81;--accent:#c6f432;color-scheme:dark}
 :root.day{--bg:#f2f4ee;--card:#fff;--line:#dde2d5;--ink:#161b10;--mute:#636a59;--red:#c62843;--accent:#4d7c0f;color-scheme:light}
@@ -221,7 +221,7 @@ function draw(){
   if (page === '3d') {
     o.innerHTML = '<div class="seg"><button data-view3="bino" class="' + (view3 === 'bino' ? 'lime' : '') + '">Bino</button>' +
       '<button data-view3="javon" class="' + (view3 === 'javon' ? 'lime' : '') + '">Javonlar</button></div><div id="three"></div><div id="info"></div>';
-    if (view3 === 'bino') Bino.show($('three'));
+    if (view3 === 'bino') Bino.show($('three'), data, pickPlace);
     else Ombor3D.show($('three'), data, pickProduct);
   } else if (page === 'home') {
     const low = data.stock.filter(x => x.low);
@@ -306,6 +306,11 @@ function pickProduct(name, list){
   $('pin').onclick = () => open('kirim', 'Kirim');
   $('pout').onclick = () => open('chiqim', 'Chiqim');
   $('info').scrollIntoView({block: 'nearest'});
+}
+function pickPlace(code, name){
+  if (!name) { $('info').innerHTML = '<div class="item">' + code + ': bo‘sh joy</div>'; return; }
+  pickProduct(name, data.stock.filter(s => s.n === name));
+  $('info').insertAdjacentHTML('afterbegin', '<h2>Joy: ' + code + '</h2>');
 }
 if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
 
