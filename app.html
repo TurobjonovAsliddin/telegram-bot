@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HEAT ANSOR ombor</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="ombor3d.js"></script>
 <style>
 :root{--bg:#0b0e1a;--card:#191d2b;--line:#2b3042;--ink:#f3f5fa;--mute:#8d93a8;--lime:#c6f432;--red:#ff6b81;--accent:#c6f432;color-scheme:dark}
 :root.day{--bg:#f2f4ee;--card:#fff;--line:#dde2d5;--ink:#161b10;--mute:#636a59;--red:#c62843;--accent:#4d7c0f;color-scheme:light}
@@ -61,6 +63,7 @@ nav button{flex:1;padding:12px 2px;color:var(--mute)}
 .winter .ny::before,.winter .hero::before{content:"";position:absolute;top:-7px;left:18px;width:55%;height:15px;background:radial-gradient(circle at 10px 4px,#fff 10px,transparent 11px) 0 0/24px 15px,linear-gradient(#fff,#fff) 0 0/100% 7px no-repeat;border-radius:10px;filter:drop-shadow(0 2px 1px #0003)}
 .hero{position:relative}
 .nosnow .snow{display:none}
+#three{position:relative;height:62vh;border-radius:20px;overflow:hidden;background:linear-gradient(#131c4f,#0b0e1a)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -69,7 +72,7 @@ nav button{flex:1;padding:12px 2px;color:var(--mute)}
 <h1>HEAT ANSOR ombor</h1>
 <button id="theme"></button>
 <main id="out">Yuklanmoqda…</main>
-<nav><button class="lime" data-p="home">Asosiy</button><button data-p="report">Hisobot</button><button data-p="stock">Qoldiq</button><button data-p="tasks">Vazifalar</button></nav>
+<nav><button class="lime" data-p="home">Asosiy</button><button data-p="3d">3D</button><button data-p="report">Hisobot</button><button data-p="stock">Qoldiq</button><button data-p="tasks">Vazifalar</button></nav>
 <div id="modal" hidden><div></div></div>
 <script>
 const tg = Telegram.WebApp; tg.ready(); tg.expand();
@@ -170,7 +173,10 @@ setInterval(tick, 1000);
 function draw(){
   if (!data) return;
   const o = $('out'), a = data.admin;
-  if (page === 'home') {
+  if (page === '3d') {
+    o.innerHTML = '<div id="three"></div><div id="info"><div class="item">Aylantiring va mahsulot ustiga bosing</div></div>';
+    Ombor3D.show($('three'), data, pickProduct);
+  } else if (page === 'home') {
     const low = data.stock.filter(x => x.low);
     o.innerHTML = banner() + '<div class="hero">' + esc(data.month) + '<b>' + data.stock.length + ' mahsulot</b>' + low.length + ' tasi kam qolgan</div>' +
       '<div class="grid">' + act('kirim','Kirim','↓') + act('chiqim','Chiqim','↑') + act('qaytar','Qaytarish','↺') + act('tarix','Tarix','≡') +
@@ -241,6 +247,16 @@ function move(type, title){
     return p && parseFloat(val('f2').replace(',', '.')) > 0 && {a:'move', type, name: p.n, unit: p.u, qty: val('f2')};
   });
 }
+
+function pickProduct(name, list){
+  $('info').innerHTML = '<div class="item"><span>' + esc(name) + '<small>' + list.map(s => num(s.q) + ' ' + esc(s.u)).join(', ') +
+    '</small></span><span><button class="lime" id="pin">Kirim</button> <button class="lime" id="pout">Chiqim</button></span></div>';
+  const open = (type, title) => { move(type, title); $('f1').value = String(data.products.findIndex(p => p.n === name)); };
+  $('pin').onclick = () => open('kirim', 'Kirim');
+  $('pout').onclick = () => open('chiqim', 'Chiqim');
+  $('info').scrollIntoView({block: 'nearest'});
+}
+if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
 
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !data) return;
