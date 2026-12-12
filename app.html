@@ -6,7 +6,7 @@
 <title>HEAT ANSOR ombor</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="ombor3d.js?v=2"></script>
+<script src="ombor3d.js?v=3"></script>
 <script src="bino.js?v=2"></script>
 <style>
 :root{--bg:#0b0e1a;--card:#191d2b;--line:#2b3042;--ink:#f3f5fa;--mute:#8d93a8;--lime:#c6f432;--red:#ff6b81;--accent:#c6f432;color-scheme:dark}
@@ -100,7 +100,7 @@ $('theme').onclick = () => {
   setDay(day);
   try { localStorage.setItem('theme', day ? 'day' : 'night'); } catch (e) {}
 };
-let view3 = 'bino', data, page = 'home', chart = false, query = '', busy = false;
+let view3 = 'bino', data, page = 'home', chart = false, query = '', busy = false, h3 = null, focusName = '';
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 const num = n => n.toLocaleString('ru-RU', {maximumFractionDigits: 1});
 const api = async v => (await fetch('/api/app', {method:'POST', headers:{'Content-Type':'application/json'},
@@ -238,9 +238,18 @@ function draw(){
   const o = $('out'), a = data.admin;
   if (page === '3d') {
     o.innerHTML = '<div class="seg"><button data-view3="bino" class="' + (view3 === 'bino' ? 'lime' : '') + '">Bino</button>' +
-      '<button data-view3="javon" class="' + (view3 === 'javon' ? 'lime' : '') + '">Javonlar</button></div><div id="three"></div><div id="info"></div>';
+      '<button data-view3="javon" class="' + (view3 === 'javon' ? 'lime' : '') + '">Javonlar</button></div>' +
+      (view3 === 'javon' ? '<input id="s3" placeholder="Mahsulotni qidiring: javoni 3D’da yonadi">' : '') + '<div id="three"></div><div id="info"></div>';
     if (view3 === 'bino') Bino.show($('three'), data, pickPlace);
-    else Ombor3D.show($('three'), data, pickProduct);
+    else {
+      h3 = Ombor3D.show($('three'), data, pickProduct);
+      if (h3 && focusName) { h3.focus(focusName); focusName = ''; }
+      $('s3').oninput = e => {
+        const q = e.target.value.trim().toLowerCase();
+        const hit = q.length > 1 && data.stock.find(x => x.n.toLowerCase().includes(q));
+        if (hit && h3) h3.focus(hit.n);
+      };
+    }
   } else if (page === 'home') {
     const low = data.stock.filter(x => x.low);
     o.innerHTML = banner() + '<div class="hero">' + esc(data.month) + '<b>' + data.stock.length + ' mahsulot</b>' + low.length + ' tasi kam qolgan</div>' +
@@ -287,7 +296,19 @@ function modal(title, fields, button, make){
     try {
       const r = await api({id, ...v});
       say(r.message || r.error);
-      if (r.message) { if ($('yes')) $('yes').remove(); await load(); }
+      if (r.message) {
+        if ($('yes')) $('yes').remove();
+        if (v.a === 'move') focusName = v.name;
+        await load();
+        if (v.a === 'move' && $('ans')) {
+          $('ans').insertAdjacentHTML('afterend', '<button class="lime" id="see3d" style="width:100%;margin-top:10px">3D’da ko‘rish</button>');
+          $('see3d').onclick = () => {
+            focusName = v.name; view3 = 'javon';
+            $('modal').hidden = true;
+            document.querySelector('nav [data-p="3d"]').click();
+          };
+        }
+      }
     } catch (e) { say('Javob kelmadi. Qayta urinishdan oldin tekshiring.'); }
     busy = false; if ($('yes')) $('yes').disabled = false;
   };
@@ -317,8 +338,8 @@ function move(type, title){
   });
 }
 
-function pickProduct(name, list){
-  $('info').innerHTML = '<div class="item"><span>' + esc(name) + '<small>' + list.map(s => num(s.q) + ' ' + esc(s.u)).join(', ') +
+function pickProduct(name, list, code){
+  $('info').innerHTML = '<div class="item"><span>' + esc(name) + '<small>' + (code ? 'Joy: ' + code + ' · ' : '') + list.map(s => num(s.q) + ' ' + esc(s.u)).join(', ') +
     '</small></span><span><button class="lime" id="pin">Kirim</button> <button class="lime" id="pout">Chiqim</button></span></div>';
   const open = (type, title) => { move(type, title); $('f1').value = String(data.products.findIndex(p => p.n === name)); };
   $('pin').onclick = () => open('kirim', 'Kirim');
