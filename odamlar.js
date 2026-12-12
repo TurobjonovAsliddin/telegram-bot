@@ -63,7 +63,7 @@ const Odamlar = (() => {
 
     // ishchilar (erkaklar): to'q sariq jilet va sariq kaska, stellajlar orasidagi yo'laklarda yuradi
     const lanes = [[-19.25, -11, 9], [-13.75, -11, 9], [-8.5, -12, 10]];
-    const ppl = data.people || [];
+    const ppl = data.people || ['Elyorbek', 'Asadbek', 'Xurshidbek', 'Mirjalol', 'Saitjon', 'Qaxramon'];
     const workers = data.people ? ppl.filter(x => x.role === 'ishchi').map(x => x.n).slice(0, 9) : (data.workers || []).slice(0, 6);
     workers.forEach((name, i) => {
       const [x, z0, z1] = lanes[i % 3], L = z1 - z0;
@@ -76,7 +76,7 @@ const Odamlar = (() => {
     const seats = [];
     [-3, 1.5, 6].forEach(x => [-11, -6.5, -2, 2.5, 7].forEach(z => seats.push([x, z + 0.9])));
     const shirts = ['#a78bfa', '#f472b6', '#34d399', '#60a5fa', '#fbbf24'];
-    const list = data.people || [];
+    const list = data.people || ['Munojat', 'Oydin', 'Xonzoda', 'Dilnoza', 'Asalxon', 'Shaxnoza', 'Gulnora', 'Gozal', 'Nigora', 'Munira', 'Gulsoraxon', 'Nargiza', 'Gulasal', 'Gulsanam', 'Muxlisa',];   // masalan ['Dilnoza', 'Malika', 'Sevara'];
     const sewers = list.filter(x => x.role === 'tikuvchi').map(x => x.n).slice(0, 15);
     const n = data.people ? sewers.length : 15;   // eski backend bo'lsa, 15 ta umumiy nom
     for (let i = 0; i < n; i++) {
@@ -89,7 +89,7 @@ const Odamlar = (() => {
     // rahbar: qora kostyum, binoning hamma yo'laklarini aylanib yuradi
     const path = [[-8.5, 14], [-8.5, -13.3], [-0.75, -13.3], [-0.75, 10.8], [3.75, 10.8], [3.75, -13.3], [10.5, -13.3], [10.5, 10.8],
       [15.25, 10.8], [15.25, -13.3], [20.5, -13.3], [20.5, 14], [-8.5, 14]];
-    const seg = [];
+    const seg = ['Asliddin'];
     for (let i = 0; i < path.length - 1; i++) seg.push(Math.hypot(path[i + 1][0] - path[i][0], path[i + 1][1] - path[i][1]));
     const total = seg.reduce((a, b) => a + b, 0);
     const bossName = (list.filter(x => x.role === 'rahbar')[0] || {}).n || 'Rahbar';
