@@ -2,7 +2,7 @@
 const Bino = (() => {
   let yaw = 0.5, pitch = 0.85, dist = 48, fyaw = 0, fpitch = 0;
 
-  function show(el, data, pick, onPerson) {
+  function show(el, data, pick, onPerson, onTayyor) {
     if (!window.THREE) { el.textContent = '3D yuklanmadi. Qayta oching.'; return; }
     const T = THREE, scene = new T.Scene(), cam = new T.PerspectiveCamera(55, 1, 0.1, 300);
     scene.background = new T.Color('#aebfd4');
@@ -103,6 +103,27 @@ const Bino = (() => {
       }
     });
 
+    // tayyor mahsulot zonasi (o'ngda): har mahsulot bitta stellaj, razmer = o'rin, sort = polka
+    const thits = [], tayyor = data.tayyor;
+    if (tayyor && tayyor.cfg) {
+      const rackX = [12.5, 18, 23], TCOL = ['#2563eb', '#7c3aed', '#f59e0b'];
+      const spots = [[-0.35, -0.45], [0.35, -0.45], [-0.35, 0.45], [0.35, 0.45]];
+      tayyor.cfg.slice(0, 3).forEach((p, r) => {
+        const x = rackX[r];
+        [-1, 1].forEach(side => plate([p.n], '#15803d', x + side * 0.75, 5.8, 7, side));
+        p.sorts.slice(0, 3).forEach((g, gi) => p.sizes.slice(0, 10).forEach((s, si) => {
+          const rec = tayyor.stock.find(i => i.n === p.n && i.s === s && i.g === g) || {n: p.n, s, g, q: 0};
+          const y = 0.15 + gi * 1.75, z = -12 + si * 2;
+          const zone = new T.Mesh(new T.BoxGeometry(1.6, 1.6, 1.9), new T.MeshBasicMaterial({visible: false}));
+          zone.position.set(x, y + 0.85, z); zone.userData = {tayyor: rec}; scene.add(zone); thits.push(zone);
+          if (rec.q <= 0) return;
+          const n = rec.q <= 10 ? 1 : rec.q <= 50 ? 2 : rec.q <= 150 ? 3 : 4;
+          spots.slice(0, n).forEach(([dx, dz]) => add(new T.BoxGeometry(0.62, 0.8, 0.8), TCOL[r], x + dx, y + 0.63, z + dz));
+          [-1, 1].forEach(side => plate([s + ' · ' + g, rec.q.toLocaleString('ru-RU', {maximumFractionDigits: 1}) + ' dona'], '#10162b', x + side * 0.79, y + 0.22, z, side));
+        }));
+      });
+    }
+
     // odamlar: ombor xodimlari, tikuvchilar va rahbar (odamlar.js)
     const crowd = typeof Odamlar !== 'undefined' ? Odamlar.add(T, scene, data) : null;
 
@@ -128,10 +149,11 @@ const Bino = (() => {
       pts.delete(e.pointerId); if (moved > 8) return;
       const q = cv.getBoundingClientRect();
       ray.setFromCamera({x: (e.clientX - q.left) / q.width * 2 - 1, y: 1 - (e.clientY - q.top) / q.height * 2}, cam);
-      const hit = ray.intersectObjects(crowd ? hits.concat(crowd.hits) : hits)[0];
+      const hit = ray.intersectObjects(hits.concat(crowd ? crowd.hits : [], thits))[0];
       if (hit) {
         const u = hit.object.userData;
         if (u.person) { if (onPerson) onPerson(u.person); }
+        else if (u.tayyor) { if (onTayyor) onTayyor(u.tayyor); }
         else pick(u.code, u.name);
       }
     };
