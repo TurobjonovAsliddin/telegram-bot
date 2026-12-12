@@ -19,7 +19,27 @@ const Ombor3D = (() => {
 
     const items = {};
     data.stock.forEach(s => (items[s.n] = items[s.n] || []).push(s));
-    const names = Object.keys(items), cols = 4, rows = Math.ceil(names.length / cols);
+
+    // ---- Joylashuv: stellaj (c) = chapdan o'ngga, qavat (r) = pastdan yuqoriga ----
+    const names = Object.keys(items), locs = {};
+    (data.loc || []).forEach(l => { locs[l.n] = l; });
+    const cols = Math.max(4, ...names.map(n => locs[n] ? locs[n].c : 0));
+    const pos = {}, used = {};
+    let rows = Math.max(3, ...names.map(n => locs[n] ? locs[n].r : 0));   // 3-qavat doim chiziladi (mato rulonlar uchun)
+    names.forEach(n => {
+      const l = locs[n], k = l && l.c + '-' + l.r;
+      if (l && !used[k]) { used[k] = 1; pos[n] = [l.c - 1, l.r - 1]; }
+    });
+    const isRulon = n => /mato|rulon/i.test(n);
+    names.forEach(n => {
+      if (pos[n]) return;
+      const start = isRulon(n) ? 2 : (/bog/i.test(n) ? 1 : 0);   // rulon -> 3-qavat, bog' -> 2-qavatdan
+      for (let r = start; ; r++) for (let c = 0; c < cols; c++) {
+        if (r === 2 ? !isRulon(n) : (isRulon(n) && r < 2)) continue;   // 3-qavat faqat rulonlar uchun
+        const k = (c + 1) + '-' + (r + 1);
+        if (!used[k]) { used[k] = 1; pos[n] = [c, r]; rows = Math.max(rows, r + 1); return; }
+      }
+    });
     const W = 3, H = 2.2, left = -cols * W / 2, top = rows * H;
 
     add(box(cols * W + 6, 0.2, 9), mat('#59606e'), 0, -0.2, 1);
@@ -27,10 +47,12 @@ const Ombor3D = (() => {
     for (let c = 0; c <= cols; c++) add(box(0.14, top + 0.4, 1.6), mat('#ff8a1f'), left + c * W, top / 2, 0);
     for (let r = 0; r < rows; r++) add(box(cols * W, 0.12, 1.6), mat('#3d7bd9'), 0, r * H, 0);
 
-    const hits = [], alarms = [];
+    const hits = [], alarms = [], cells = {};
     names.forEach((name, i) => {
       const list = items[name], g = new T.Group(), low = list.some(s => s.low || s.q <= 0);
-      g.position.set(left + (i % cols) * W + W / 2, (rows - 1 - Math.floor(i / cols)) * H + 0.06, 0);
+      const [pc, pr] = pos[name], code = 'S' + (pc + 1) + '-Q' + (pr + 1);
+      g.position.set(left + pc * W + W / 2, pr * H + 0.06, 0);
+      cells[name] = g;
       scene.add(g);
       const rep = data.report.find(x => x.n === name);
       const ratio = Math.max(0, ...list.map(s => {
@@ -46,6 +68,8 @@ const Ombor3D = (() => {
           [0.04, 0.83].forEach(y => add(cyl(0.34, 0.08), mat('#c9a26b'), x, y, z, g));
         } else if (/skovch|bog/.test(key)) {
           add(new T.TorusGeometry(0.24, 0.11, 10, 24), mat(/skovch/.test(key) ? '#c98d3c' : '#444b59'), x, 0.36, z, g);
+        } else if (/mato|rulon/.test(key)) {
+          add(cyl(0.3, 0.7), mat(color), x, 0.32, z, g).rotation.x = Math.PI / 2;
         } else if (/salafan/.test(key)) {
           add(cyl(0.3, 0.9), mat('#bfe8ff', {transparent: true, opacity: 0.6}), x, 0.45, z, g);
         } else {
@@ -63,9 +87,24 @@ const Ombor3D = (() => {
       const label = add(new T.PlaneGeometry(2.5, 0.62), new T.MeshBasicMaterial({map: new T.CanvasTexture(c)}), 0, -0.1, 0.85, g);
       if (low) alarms.push(label);
       const zone = add(box(W - 0.2, H - 0.2, 1.7), new T.MeshBasicMaterial({visible: false}), 0, H / 2 - 0.3, 0, g);
-      zone.userData.name = name;
-      hits.push(zone, label); label.userData.name = name;
+      zone.userData.name = name; zone.userData.code = code;
+      hits.push(zone, label); label.userData.name = name; label.userData.code = code;
     });
+
+    // bo'sh javonlar
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
+      if (!used[(c + 1) + '-' + (r + 1)]) add(box(W - 0.4, 0.04, 1.2), mat('#2b3350'), left + c * W + W / 2, r * H + 0.08, 0);
+
+    // qidirilgan joyni yondirish
+    const glow = add(box(W - 0.15, H - 0.15, 1.75), new T.MeshBasicMaterial({color: 0xffd426, transparent: true, opacity: 0.32}), 0, 0, 0);
+    glow.visible = false; let glowUntil = 0;
+    function focus(name) {
+      const g = cells[name]; if (!g) return false;
+      glow.position.set(g.position.x, g.position.y + H / 2 - 0.3, 0);
+      glowUntil = performance.now() + 6000;
+      yaw = Math.max(-1.1, Math.min(1.1, g.position.x * 0.06));
+      return true;
+    }
 
     const cv = ren.domElement, ray = new T.Raycaster();
     let last = null, moved = 0;
@@ -83,7 +122,7 @@ const Ombor3D = (() => {
       const r = cv.getBoundingClientRect();
       ray.setFromCamera({x: (e.clientX - r.left) / r.width * 2 - 1, y: 1 - (e.clientY - r.top) / r.height * 2}, cam);
       const hit = ray.intersectObjects(hits)[0];
-      if (hit) pick(hit.object.userData.name, items[hit.object.userData.name]);
+      if (hit) pick(hit.object.userData.name, items[hit.object.userData.name], hit.object.userData.code);
     };
     const zoom = k => { dist = Math.max(6, Math.min(34, dist * k)); };
     cv.onwheel = e => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.1 : 0.9); };
@@ -104,9 +143,12 @@ const Ombor3D = (() => {
       cam.position.set(Math.sin(a) * Math.cos(p) * far, mid + Math.sin(p) * far, Math.cos(a) * Math.cos(p) * far);
       cam.lookAt(0, mid - 0.3, 0);
       alarms.forEach(a => { a.visible = Math.sin((t || 0) / 250) > -0.5; });
+      glow.visible = (t || 0) < glowUntil && Math.sin((t || 0) / 160) > -0.2;
       ren.render(scene, cam);
       requestAnimationFrame(frame);
     })();
+
+    return {focus};
   }
   // oyna kattalashsa, rasm ham kattalashadi
   function fit(el, ren, cam) {
