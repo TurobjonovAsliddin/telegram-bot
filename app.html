@@ -364,7 +364,7 @@ function pickProduct(name, list, code){
 }
 function pickPerson(p){
   const mine = (data.tasks || []).filter(t => t.who === p.who);
-  const role = {ombor: 'Ombor xodimi', tikuv: 'Tikuvchi', rahbar: 'Rahbar'}[p.role] || '';
+  const role = {ombor: 'Ombor xodimi', tikuv: 'Tikuvchi', rahbar: 'Rahbar', taminotchi: 'Ta’minotchi'}[p.role] || '';
   $('info').innerHTML = '<div class="item"><span>' + esc(p.name) + '<small>' + role + (p.role === 'ombor' ? ' · ochiq vazifa: ' + mine.length : '') + '</small></span>' +
     (data.admin && p.role === 'ombor' ? '<button class="lime" id="pgive">Vazifa berish</button>' : '') + '</div>' +
     mine.map(t => '<div class="item"><span>' + esc(t.text) + '<small>' + (t.due ? 'muddat ' + t.due : '') + '</small></span></div>').join('');
