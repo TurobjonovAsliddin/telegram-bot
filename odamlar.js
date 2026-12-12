@@ -1,7 +1,7 @@
 // HEAT ANSOR 3D omboridagi odamlar (three.js r128)
 // ISMLARNI SHU YERDA O'ZGARTIRING:
-const TIKUVCHILAR = [];   // masalan ['Dilnoza', 'Malika', 'Sevara']. Bo'sh bo'lsa 15 ta «Tikuvchi 1, 2, 3...» o'tiradi (eng ko'pi 15)
-const RAHBAR = 'Rahbar';
+const TIKUVCHILAR = ['Munojat', 'Xonzoda', 'Gulsoraxon', 'Oydinxon', 'Gulasal', 'Gulnora', 'Dilnoza', 'Gozaxon', 'Nigora', 'Odina', 'Maftuna', 'Munira', 'Mohinur', 'Shaxnoza', 'Nargiza'];   // masalan ['Dilnoza', 'Malika', 'Sevara']. Bo'sh bo'lsa 15 ta «Tikuvchi 1, 2, 3...» o'tiradi (eng ko'pi 15)
+const RAHBAR = 'Asliddin';
 
 const Odamlar = (() => {
   function add(T, scene, data) {
