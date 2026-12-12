@@ -20,25 +20,23 @@ const Ombor3D = (() => {
     const items = {};
     data.stock.forEach(s => (items[s.n] = items[s.n] || []).push(s));
 
-    // ---- Joylashuv: stellaj (c) = chapdan o'ngga, qavat (r) = pastdan yuqoriga ----
+    // ---- Joylashuv: «Joylashuv» varag'idagi kod (A-stellaj-polka-o'rin) bo'yicha. Polka = qavat ----
+    // Har qavat alohida qatorlar guruhi: 1-qavat pastda, 3-qavat (mato rulonlar) tepada. Bir qavatda 4 tadan joylashadi.
     const names = Object.keys(items), locs = {};
     (data.loc || []).forEach(l => { locs[l.n] = l; });
-    const cols = Math.max(4, ...names.map(n => locs[n] ? locs[n].c : 0));
-    const pos = {}, used = {};
-    let rows = Math.max(3, ...names.map(n => locs[n] ? locs[n].r : 0));   // 3-qavat doim chiziladi (mato rulonlar uchun)
+    const cols = 4, pos = {}, used = {}, groups = {1: [], 2: [], 3: []};
     names.forEach(n => {
-      const l = locs[n], k = l && l.c + '-' + l.r;
-      if (l && !used[k]) { used[k] = 1; pos[n] = [l.c - 1, l.r - 1]; }
+      const l = locs[n], s = l ? l.r : (/mato|rulon/i.test(n) ? 3 : (/bog/i.test(n) ? 2 : 1));
+      groups[s].push(n);
     });
-    const isRulon = n => /mato|rulon/i.test(n);
-    names.forEach(n => {
-      if (pos[n]) return;
-      const start = isRulon(n) ? 2 : (/bog/i.test(n) ? 1 : 0);   // rulon -> 3-qavat, bog' -> 2-qavatdan
-      for (let r = start; ; r++) for (let c = 0; c < cols; c++) {
-        if (r === 2 ? !isRulon(n) : (isRulon(n) && r < 2)) continue;   // 3-qavat faqat rulonlar uchun
-        const k = (c + 1) + '-' + (r + 1);
-        if (!used[k]) { used[k] = 1; pos[n] = [c, r]; rows = Math.max(rows, r + 1); return; }
-      }
+    let rows = 0;
+    [1, 2, 3].forEach(s => {
+      const list = groups[s].sort((a, b) => {
+        const x = locs[a], y = locs[b];
+        return ((x ? x.c * 100 + x.p : 9999) - (y ? y.c * 100 + y.p : 9999)) || a.localeCompare(b);
+      });
+      list.forEach((n, i) => { pos[n] = [i % cols, rows + Math.floor(i / cols)]; used[(i % cols + 1) + '-' + (rows + Math.floor(i / cols) + 1)] = 1; });
+      rows += Math.max(1, Math.ceil(list.length / cols));
     });
     const W = 3, H = 2.2, left = -cols * W / 2, top = rows * H;
 
@@ -50,7 +48,7 @@ const Ombor3D = (() => {
     const hits = [], alarms = [], cells = {};
     names.forEach((name, i) => {
       const list = items[name], g = new T.Group(), low = list.some(s => s.low || s.q <= 0);
-      const [pc, pr] = pos[name], code = 'S' + (pc + 1) + '-Q' + (pr + 1);
+      const [pc, pr] = pos[name], code = locs[name] ? locs[name].code : '';
       g.position.set(left + pc * W + W / 2, pr * H + 0.06, 0);
       cells[name] = g;
       scene.add(g);
