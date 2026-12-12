@@ -6,7 +6,7 @@
 <title>HEAT ANSOR ombor</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="ombor3d.js?v=3"></script>
+<script src="ombor3d.js?v=4"></script>
 <script src="odamlar.js?v=1"></script>
 <script src="bino.js?v=3"></script>
 <style>
@@ -338,7 +338,7 @@ function move(type, title){
   const opt = (n, t) => '<option value="' + n + '">' + t + ' ' + n + '</option>';
   const extra = type === 'kirim'
     ? '<small>Qaysi javonga qo‘yildi (ixtiyoriy)</small><div class="seg"><select id="f3"><option value="">Stellaj</option>' +
-      [1, 2, 3, 4].map(n => opt(n, 'Stellaj')).join('') + '</select><select id="f4"><option value="">Qavat</option>' +
+      [1, 2, 3].map(n => opt(n, 'Stellaj')).join('') + '</select><select id="f4"><option value="">Qavat</option>' +
       [1, 2, 3].map(n => opt(n, 'Qavat')).join('') + '</select></div>'
     : '<label class="item"><span>Sexga berildi</span><input id="f5" type="checkbox" style="width:24px;height:24px;margin:0"></label>';
   modal(title, '<select id="f1"><option value="">Mahsulotni tanlang</option>' + options(data.products.map(p => p.n + ' (' + p.u + ')')) +
@@ -355,7 +355,7 @@ function pickProduct(name, list, code){
     '</small></span><span><button class="lime" id="pin">Kirim</button> <button class="lime" id="pout">Chiqim</button></span></div>';
   const open = (type, title) => {
     move(type, title); $('f1').value = String(data.products.findIndex(p => p.n === name));
-    const m = type === 'kirim' && code && String(code).match(/^S(\d+)-Q(\d+)$/);
+    const m = type === 'kirim' && code && String(code).match(/^A-0?(\d+)-0?(\d+)-/);
     if (m) { $('f3').value = m[1]; $('f4').value = m[2]; }
   };
   $('pin').onclick = () => open('kirim', 'Kirim');
