@@ -88,7 +88,7 @@ input,select{-webkit-user-select:text;user-select:text}
 <h1>HEAT ANSOR ombor</h1>
 <button id="theme"></button>
 <main id="out">Yuklanmoqda…</main>
-<nav><button class="lime" data-p="home">Asosiy</button><button data-p="3d">3D</button><button data-p="report">Hisobot</button><button data-p="stock">Qoldiq</button><button data-p="tasks">Vazifalar</button></nav>
+<nav><button class="lime" data-p="home">Asosiy</button><button data-p="3d">3D</button><button data-p="report">Hisobot</button><button data-p="stock">Qoldiq</button><button data-p="tayyor">Tayyor</button><button data-p="tasks">Vazifalar</button></nav>
 <div id="modal" hidden><div></div></div>
 <script>
 const tg = Telegram.WebApp; tg.ready(); tg.expand();
@@ -244,7 +244,7 @@ function draw(){
     o.innerHTML = '<div class="seg"><button data-view3="bino" class="' + (view3 === 'bino' ? 'lime' : '') + '">Bino</button>' +
       '<button data-view3="javon" class="' + (view3 === 'javon' ? 'lime' : '') + '">Javonlar</button></div>' +
       (view3 === 'javon' ? '<input id="s3" placeholder="Mahsulotni qidiring: javoni 3D’da yonadi">' : '') + '<div id="three"></div><div id="info"></div>';
-    if (view3 === 'bino') Bino.show($('three'), data, pickPlace, pickPerson);
+    if (view3 === 'bino') Bino.show($('three'), data, pickPlace, pickPerson, pickTayyor);
     else {
       h3 = Ombor3D.show($('three'), data, pickProduct);
       if (h3 && focusName) { h3.focus(focusName); focusName = ''; }
@@ -260,6 +260,8 @@ function draw(){
       '<div class="grid">' + act('kirim','Kirim','↓') + act('chiqim','Chiqim','↑') + act('qaytar','Qaytarish','↺') + act('tarix','Tarix','≡') +
       (a ? act('product','Mahsulot','+') + act('sarf','Sarf','%') + act('buyurtma','Buyurtma','✓') + act('file','Excel','X') : '') +
       '</div><h2>Kam qolganlar</h2>' + (low.map(stockItem).join('') || '<div class="item">Hammasi yetarli</div>');
+  } else if (page === 'tayyor') {
+    o.innerHTML = tayyorHtml();
   } else if (page === 'tasks') {
     o.innerHTML = (a ? '<div class="seg"><button class="lime" data-do="vazifa">Vazifa berish</button></div>' : '') +
       (data.tasks.map(t => '<div class="item"><span>' + esc(t.text) + '<small>' + esc(t.who) + (t.due ? ', muddat ' + t.due : '') +
@@ -322,6 +324,10 @@ const options = list => list.map((t, i) => '<option value="' + i + '">' + esc(t)
 const val = id => $(id).value.trim();
 
 const actions = {
+  tikildi: () => tayyorForm('tikildi'),
+  sotildi: () => tayyorForm('sotildi'),
+  boshlang: () => tayyorForm('boshlang'),
+  tqaytar: () => modal('Oxirgi yozuvingiz qaytarilsinmi?', '', 'Ha, qaytarish', () => ({a:'tayyor_undo'})),
   kirim: () => move('kirim', 'Kirim'),
   chiqim: () => move('chiqim', 'Chiqim'),
   qaytar: () => modal('Oxirgi yozuvingiz qaytarilsinmi?', '', 'Ha, qaytarish', () => ({a:'cmd', cmd:'qaytar'})),
@@ -350,6 +356,51 @@ function move(type, title){
   });
 }
 
+function tayyorHtml(){
+  const t = data.tayyor || {cfg: [], stock: [], today: {}}, a = data.admin;
+  const total = t.stock.reduce((s, x) => s + x.q, 0);
+  let h = '<div class="hero">Tayyor mahsulot<b>' + num(total) + ' dona</b>Bugun tikildi: ' + num(t.todayMade || 0) + ' · sotildi: ' + num(t.todaySold || 0) + '</div>' +
+    '<div class="grid">' + act('tikildi','Tikildi','+') + act('sotildi','Sotildi','−') + act('tqaytar','Qaytarish','↺') + (a ? act('boshlang','Boshlang‘ich','≡') : '') + '</div>';
+  if (!t.cfg.length) return h + '<div class="item">Mahsulot ro‘yxati bo‘sh. Sheets’dagi «Tayyor-sozlama» varag‘ini to‘ldiring.</div>';
+  t.cfg.forEach(p => {
+    const rows = t.stock.filter(x => x.n === p.n), sum = rows.reduce((s, x) => s + x.q, 0);
+    h += '<h2>' + esc(p.n) + ' · ' + num(sum) + ' dona</h2>' +
+      (rows.filter(x => x.q !== 0).map(x => '<button class="item' + (x.q < 0 ? ' low' : '') + '" data-tp="' + t.stock.indexOf(x) + '"><span>' + esc(x.s) + ' razmer<small>' + esc(x.g) + '</small></span><b>' + num(x.q) + ' dona</b></button>').join('') ||
+        '<div class="item">Qoldiq yo‘q</div>');
+  });
+  return h;
+}
+function tayyorForm(type){
+  const cfg = (data.tayyor || {}).cfg || [];
+  if (!cfg.length) { modal('Tayyor mahsulot', '<div class="pad">Mahsulot ro‘yxati bo‘sh. Sheets’dagi «Tayyor-sozlama» varag‘ini to‘ldiring.</div>', 'OK', () => null); $('yes').remove(); return; }
+  const sews = (data.people || []).filter(p => p.role === 'tikuvchi').map(p => p.n);
+  const title = {tikildi: 'Tikildi', sotildi: 'Sotildi', boshlang: 'Boshlang‘ich qoldiq'}[type];
+  const extra = type === 'tikildi' ? '<select id="f5"><option value="">Kim tikdi (ixtiyoriy)</option>' + sews.map(n => '<option>' + esc(n) + '</option>').join('') + '</select>' :
+    type === 'sotildi' ? '<input id="f5" placeholder="Mijoz (ixtiyoriy)">' : '';
+  modal(title, '<select id="f1">' + cfg.map((p, i) => '<option value="' + i + '">' + esc(p.n) + '</option>').join('') + '</select><select id="f2"></select><select id="f3"></select>' +
+    '<input id="f4" inputmode="decimal" placeholder="Soni">' + extra, 'Saqlash', () => {
+    const p = cfg[val('f1')], q = parseFloat(val('f4').replace(',', '.'));
+    return p && val('f2') && val('f3') && q > 0 && {a: 'tayyor', type, name: p.n, size: val('f2'), sort: val('f3'), qty: val('f4'), extra: $('f5') ? val('f5') : ''};
+  });
+  const fill = () => {
+    const p = cfg[val('f1')];
+    $('f2').innerHTML = p.sizes.map(s => '<option>' + esc(s) + '</option>').join('');
+    $('f3').innerHTML = p.sorts.map(s => '<option>' + esc(s) + '</option>').join('');
+  };
+  $('f1').onchange = fill; fill();
+}
+function pickTayyor(x){
+  $('info').innerHTML = '<div class="item"><span>' + esc(x.n) + ' · ' + esc(x.s) + '<small>' + esc(x.g) + '</small></span><span><b>' + num(x.q) + ' dona</b> ' +
+    '<button class="lime" id="tin">Tikildi</button> <button class="lime" id="tout">Sotildi</button></span></div>';
+  const open = type => {
+    tayyorForm(type);
+    const i = ((data.tayyor || {}).cfg || []).findIndex(p => p.n === x.n);
+    if (i < 0 || !$('f1')) return;
+    $('f1').value = String(i); $('f1').onchange(); $('f2').value = x.s; $('f3').value = x.g;
+  };
+  $('tin').onclick = () => open('tikildi'); $('tout').onclick = () => open('sotildi');
+  $('info').scrollIntoView({block: 'nearest'});
+}
 function pickProduct(name, list, code){
   $('info').innerHTML = '<div class="item"><span>' + esc(name) + '<small>' + (code ? 'Joy: ' + code + ' · ' : '') + list.map(s => num(s.q) + ' ' + esc(s.u)).join(', ') +
     '</small></span><span><button class="lime" id="pin">Kirim</button> <button class="lime" id="pout">Chiqim</button></span></div>';
@@ -383,6 +434,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !data) return;
   const d = b.dataset;
   if (d.card) { openCard(data.stock[d.card]); return; }
+  if (d.tp) { const x = data.tayyor.stock[d.tp]; tayyorForm('tikildi'); const i = data.tayyor.cfg.findIndex(p => p.n === x.n); if (i >= 0 && $('f1')) { $('f1').value = String(i); $('f1').onchange(); $('f2').value = x.s; $('f3').value = x.g; } return; }
   if (d.view3) { view3 = d.view3; draw(); return; }
   if (d.music) { toggleMusic(); b.textContent = musicText(); return; }
   if (d.snow) {
