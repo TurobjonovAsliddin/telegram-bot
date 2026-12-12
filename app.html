@@ -7,7 +7,8 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="ombor3d.js?v=3"></script>
-<script src="bino.js?v=2"></script>
+<script src="odamlar.js?v=1"></script>
+<script src="bino.js?v=3"></script>
 <style>
 :root{--bg:#0b0e1a;--card:#191d2b;--line:#2b3042;--ink:#f3f5fa;--mute:#8d93a8;--lime:#c6f432;--red:#ff6b81;--accent:#c6f432;color-scheme:dark}
 :root.day{--bg:#f2f4ee;--card:#fff;--line:#dde2d5;--ink:#161b10;--mute:#636a59;--red:#c62843;--accent:#4d7c0f;color-scheme:light}
@@ -243,7 +244,7 @@ function draw(){
     o.innerHTML = '<div class="seg"><button data-view3="bino" class="' + (view3 === 'bino' ? 'lime' : '') + '">Bino</button>' +
       '<button data-view3="javon" class="' + (view3 === 'javon' ? 'lime' : '') + '">Javonlar</button></div>' +
       (view3 === 'javon' ? '<input id="s3" placeholder="Mahsulotni qidiring: javoni 3D’da yonadi">' : '') + '<div id="three"></div><div id="info"></div>';
-    if (view3 === 'bino') Bino.show($('three'), data, pickPlace);
+    if (view3 === 'bino') Bino.show($('three'), data, pickPlace, pickPerson);
     else {
       h3 = Ombor3D.show($('three'), data, pickProduct);
       if (h3 && focusName) { h3.focus(focusName); focusName = ''; }
@@ -359,6 +360,15 @@ function pickProduct(name, list, code){
   };
   $('pin').onclick = () => open('kirim', 'Kirim');
   $('pout').onclick = () => open('chiqim', 'Chiqim');
+  $('info').scrollIntoView({block: 'nearest'});
+}
+function pickPerson(p){
+  const mine = (data.tasks || []).filter(t => t.who === p.who);
+  const role = {ombor: 'Ombor xodimi', tikuv: 'Tikuvchi', rahbar: 'Rahbar'}[p.role] || '';
+  $('info').innerHTML = '<div class="item"><span>' + esc(p.name) + '<small>' + role + (p.role === 'ombor' ? ' · ochiq vazifa: ' + mine.length : '') + '</small></span>' +
+    (data.admin && p.role === 'ombor' ? '<button class="lime" id="pgive">Vazifa berish</button>' : '') + '</div>' +
+    mine.map(t => '<div class="item"><span>' + esc(t.text) + '<small>' + (t.due ? 'muddat ' + t.due : '') + '</small></span></div>').join('');
+  if ($('pgive')) $('pgive').onclick = () => { actions.vazifa(); const i = data.workers.indexOf(p.who); if (i >= 0) $('f1').value = String(i); };
   $('info').scrollIntoView({block: 'nearest'});
 }
 function pickPlace(code, name){
