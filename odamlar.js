@@ -49,7 +49,7 @@ const Odamlar = (() => {
       });
       p.head = mesh(G.head, SKIN, 0, by + 0.52, 0);
       if (o.hat) mesh(G.helmet, o.hat, 0, by + 0.54, 0);
-      const lab = label(o.name, o.plate); lab.position.set(0, by + 1.25, 0); g.add(lab);
+      const lab = label(o.label || o.name, o.plate); lab.position.set(0, by + 1.25, 0); g.add(lab);
       const hit = new T.Mesh(G.hit, new T.MeshBasicMaterial({visible: false}));
       hit.position.y = o.seated ? 0.95 : 1.05;
       hit.userData.person = {name: o.name, role: o.role, who: o.who || o.name};
@@ -77,10 +77,12 @@ const Odamlar = (() => {
     [-3, 1.5, 6].forEach(x => [-11, -6.5, -2, 2.5, 7].forEach(z => seats.push([x, z + 0.9])));
     const shirts = ['#a78bfa', '#f472b6', '#34d399', '#60a5fa', '#fbbf24'];
     const list = data.people || [];
+    const todayMade = (data.tayyor && data.tayyor.today) || {};
+    const tayLabel = n => todayMade[n] ? n + ' · ' + todayMade[n] : n;   // bugun tikkan soni ismi yonida
     const sewers = list.filter(x => x.role === 'tikuvchi').map(x => x.n).slice(0, 15);
     const n = data.people ? sewers.length : 15;   // eski backend bo'lsa, 15 ta umumiy nom
     for (let i = 0; i < n; i++) {
-      const o = make({role: 'tikuv', seated: true, name: sewers[i] || 'Tikuvchi ' + (i + 1), shirt: shirts[i % shirts.length],
+      const o = make({role: 'tikuv', seated: true, name: sewers[i] || 'Tikuvchi ' + (i + 1), label: tayLabel(sewers[i] || 'Tikuvchi ' + (i + 1)), shirt: shirts[i % shirts.length],
         pants: '#374151', plate: '#6d28d9', off: i * 1.7});
       o.g.position.set(seats[i][0], 0, seats[i][1]);
       o.g.rotation.y = Math.PI;   // stol tomonga qaragan
