@@ -1,7 +1,5 @@
 // HEAT ANSOR 3D omboridagi odamlar (three.js r128)
-// ISMLARNI SHU YERDA O'ZGARTIRING:
-const TIKUVCHILAR = ['Munojat', 'Oydin', 'Xonzoda', 'Dilnoza', 'Asalxon', 'Shaxnoza', 'Gulnora', 'Gozal', 'Nigora', 'Munira', 'Gulsoraxon', 'Nargiza', 'Gulasal', 'Gulsanam', 'Muxlisa',];   // masalan ['Dilnoza', 'Malika', 'Sevara']. Bo'sh bo'lsa 15 ta «Tikuvchi 1, 2, 3...» o'tiradi (eng ko'pi 15)
-const RAHBAR = 'Asliddin';
+// Hamma odamlar (ishchi, tikuvchi, rahbar) ismlari Google Sheets'dagi «Odamlar» varag'idan olinadi (Ism | Lavozim).
 
 const Odamlar = (() => {
   function add(T, scene, data) {
@@ -63,12 +61,14 @@ const Odamlar = (() => {
       return o;
     }
 
-    // ombor xodimlari: to'q sariq jilet va sariq kaska, stellajlar orasidagi yo'laklarda yuradi
-    const lanes = [[-19.25, -11, 9], [-13.75, -11, 9], [-8.5, -12, 10], [-19.25, -11, 9], [-13.75, -11, 9], [-8.5, -12, 10]];
-    (data.workers || []).slice(0, 6).forEach((name, i) => {
-      const [x, z0, z1] = lanes[i], L = z1 - z0;
+    // ishchilar (erkaklar): to'q sariq jilet va sariq kaska, stellajlar orasidagi yo'laklarda yuradi
+    const lanes = [[-19.25, -11, 9], [-13.75, -11, 9], [-8.5, -12, 10]];
+    const ppl = data.people || [];
+    const workers = data.people ? ppl.filter(x => x.role === 'ishchi').map(x => x.n).slice(0, 9) : (data.workers || []).slice(0, 6);
+    workers.forEach((name, i) => {
+      const [x, z0, z1] = lanes[i % 3], L = z1 - z0;
       const o = make({role: 'ombor', name, who: name, shirt: '#f97316', pants: '#1f2937', hat: '#facc15', plate: '#c2410c',
-        walk: {x, z0, z1, speed: 1.0 + (i % 3) * 0.2, off: (i >= 3 ? L : 0) + i * 2}});
+        walk: {x, z0, z1, speed: 1.0 + (i % 3) * 0.2, off: (Math.floor(i / 3) % 2 ? L : 0) + i * 2}});
       o.g.position.set(x, 0, z0);
     });
 
@@ -76,9 +76,11 @@ const Odamlar = (() => {
     const seats = [];
     [-3, 1.5, 6].forEach(x => [-11, -6.5, -2, 2.5, 7].forEach(z => seats.push([x, z + 0.9])));
     const shirts = ['#a78bfa', '#f472b6', '#34d399', '#60a5fa', '#fbbf24'];
-    const n = Math.min(15, TIKUVCHILAR.length || 15);
+    const list = data.people || [];
+    const sewers = list.filter(x => x.role === 'tikuvchi').map(x => x.n).slice(0, 15);
+    const n = data.people ? sewers.length : 15;   // eski backend bo'lsa, 15 ta umumiy nom
     for (let i = 0; i < n; i++) {
-      const o = make({role: 'tikuv', seated: true, name: TIKUVCHILAR[i] || 'Tikuvchi ' + (i + 1), shirt: shirts[i % shirts.length],
+      const o = make({role: 'tikuv', seated: true, name: sewers[i] || 'Tikuvchi ' + (i + 1), shirt: shirts[i % shirts.length],
         pants: '#374151', plate: '#6d28d9', off: i * 1.7});
       o.g.position.set(seats[i][0], 0, seats[i][1]);
       o.g.rotation.y = Math.PI;   // stol tomonga qaragan
@@ -90,7 +92,8 @@ const Odamlar = (() => {
     const seg = [];
     for (let i = 0; i < path.length - 1; i++) seg.push(Math.hypot(path[i + 1][0] - path[i][0], path[i + 1][1] - path[i][1]));
     const total = seg.reduce((a, b) => a + b, 0);
-    const boss = make({role: 'rahbar', name: '★ ' + RAHBAR, who: RAHBAR, shirt: '#111827', pants: '#111827', tie: true, plate: '#111827', scale: 1.08, off: 0});
+    const bossName = (list.filter(x => x.role === 'rahbar')[0] || {}).n || 'Rahbar';
+    const boss = make({role: 'rahbar', name: '★ ' + bossName, who: bossName, shirt: '#111827', pants: '#111827', tie: true, plate: '#111827', scale: 1.08, off: 0});
     boss.g.position.set(path[0][0], 0, path[0][1]);
 
     const turn = (g, target, dt) => {
