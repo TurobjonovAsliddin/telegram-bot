@@ -2,7 +2,7 @@
 const Bino = (() => {
   let yaw = 0.5, pitch = 0.85, dist = 48, fyaw = 0, fpitch = 0;
 
-  function show(el, data, pick) {
+  function show(el, data, pick, onPerson) {
     if (!window.THREE) { el.textContent = '3D yuklanmadi. Qayta oching.'; return; }
     const T = THREE, scene = new T.Scene(), cam = new T.PerspectiveCamera(55, 1, 0.1, 300);
     scene.background = new T.Color('#aebfd4');
@@ -103,6 +103,9 @@ const Bino = (() => {
       }
     });
 
+    // odamlar: ombor xodimlari, tikuvchilar va rahbar (odamlar.js)
+    const crowd = typeof Odamlar !== 'undefined' ? Odamlar.add(T, scene, data) : null;
+
     // kamera: «tepadan» va «ichkarida»
     let walk = false, moved = 0;
     const ray = new T.Raycaster();
@@ -125,8 +128,12 @@ const Bino = (() => {
       pts.delete(e.pointerId); if (moved > 8) return;
       const q = cv.getBoundingClientRect();
       ray.setFromCamera({x: (e.clientX - q.left) / q.width * 2 - 1, y: 1 - (e.clientY - q.top) / q.height * 2}, cam);
-      const hit = ray.intersectObjects(hits)[0];
-      if (hit) pick(hit.object.userData.code, hit.object.userData.name);
+      const hit = ray.intersectObjects(crowd ? hits.concat(crowd.hits) : hits)[0];
+      if (hit) {
+        const u = hit.object.userData;
+        if (u.person) { if (onPerson) onPerson(u.person); }
+        else pick(u.code, u.name);
+      }
     };
     cv.oncontextmenu = e => e.preventDefault();
     cv.onpointermove = e => {
@@ -162,6 +169,7 @@ const Bino = (() => {
       const dt = Math.min(0.05, ((t || 0) - prev) / 1000); prev = t || 0;
       const w = el.clientWidth, h = el.clientHeight, s = ren.getSize(new T.Vector2());
       if (s.x !== w || s.y !== h) { ren.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+      if (crowd) crowd.update((t || 0) / 1000, dt);
       if (walk) {
         const f = ((keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0)) * 6 * dt;
         const r = ((keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0)) * 6 * dt;
