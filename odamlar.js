@@ -86,6 +86,15 @@ const Odamlar = (() => {
       o.g.rotation.y = Math.PI;   // stol tomonga qaragan
     }
 
+    // ta'minotchilar: yuk mashinasi yonida, ko'k jilet va oq kaskada turadi
+    const suppliers = list.filter(x => x.role === 'taminotchi').map(x => x.n).slice(0, 4);
+    const spots = [[11.2, -18.6, Math.PI / 2], [16.8, -18.6, -Math.PI / 2], [11.2, -20.8, Math.PI / 2], [16.8, -20.8, -Math.PI / 2]];
+    suppliers.forEach((name, i) => {
+      const o = make({role: 'taminotchi', name, who: name, shirt: '#0ea5e9', pants: '#1f2937', hat: '#ffffff', plate: '#0f766e', idle: true, off: i * 2.1});
+      o.g.position.set(spots[i][0], 0, spots[i][1]);
+      o.g.rotation.y = spots[i][2];
+    });
+
     // rahbar: qora kostyum, binoning hamma yo'laklarini aylanib yuradi
     const path = [[-8.5, 14], [-8.5, -13.3], [-0.75, -13.3], [-0.75, 10.8], [3.75, 10.8], [3.75, -13.3], [10.5, -13.3], [10.5, 10.8],
       [15.25, 10.8], [15.25, -13.3], [20.5, -13.3], [20.5, 14], [-8.5, 14]];
@@ -116,6 +125,10 @@ const Odamlar = (() => {
           o.p.arms[0].rotation.x = -1.15 + Math.sin(sec * 9 + o.off) * 0.12;
           o.p.arms[1].rotation.x = -1.15 + Math.cos(sec * 7 + o.off) * 0.12;
           o.p.head.rotation.x = 0.15 + Math.sin(sec * 1.3 + o.off) * 0.05;
+        } else if (o.idle) {
+          o.p.arms[0].rotation.x = Math.sin(sec * 1.5 + o.off) * 0.15;
+          o.p.arms[1].rotation.x = -Math.sin(sec * 1.5 + o.off) * 0.15;
+          o.p.head.rotation.y = Math.sin(sec * 0.7 + o.off) * 0.4;
         } else if (o === boss) {
           let d = (sec * 1.5) % total, i = 0;
           while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; }
