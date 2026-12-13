@@ -101,7 +101,7 @@ input,select{-webkit-user-select:text;user-select:text}
 <h1>HEAT ANSOR ombor</h1>
 <button id="theme"></button>
 <main id="out">Yuklanmoqda…</main>
-<nav><button class="lime" data-p="menu">Menyu</button><button data-p="3d">3D</button><button data-p="report">Hisobot</button><button data-p="stock">Qoldiq</button><button data-p="tayyor">Tayyor</button><button data-p="tasks">Vazifalar</button></nav>
+<nav></nav>
 <div id="modal" hidden><div></div></div>
 <script>
 const tg = Telegram.WebApp; tg.ready(); tg.expand();
@@ -117,10 +117,21 @@ $('theme').onclick = () => {
   setDay(day);
   try { localStorage.setItem('theme', day ? 'day' : 'night'); } catch (e) {}
 };
-let view3 = 'bino', data, page = 'menu', chart = false, query = '', busy = false, h3 = null, focusName = '';
+let view3 = 'bino', sec = 'menu', data, page = 'menu', chart = false, query = '', busy = false, h3 = null, focusName = '';
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 const num = n => n.toLocaleString('ru-RU', {maximumFractionDigits: 1});
 const isMato = n => /mato|rulon/i.test(n);
+const secOk = x => sec === 'mato' ? isMato(x.n) : sec === 'xom' ? !isMato(x.n) : true;
+// Pastdagi menyu bo'limga qarab o'zgaradi. 3D hamma uchun umumiy.
+const NAVS = {
+  menu: [['menu','Menyu'],['3d','3D'],['tasks','Vazifalar']],
+  xom: [['menu','Menyu'],['home','Asosiy'],['stock','Qoldiq'],['report','Hisobot'],['3d','3D']],
+  tayyor: [['menu','Menyu'],['tayyor','Asosiy'],['tstock','Qoldiq'],['treport','Hisobot'],['3d','3D']],
+  mato: [['menu','Menyu'],['mato','Asosiy'],['stock','Qoldiq'],['report','Hisobot'],['3d','3D']]
+};
+function renderNav(){
+  document.querySelector('nav').innerHTML = NAVS[sec].map(([p, t]) => '<button data-p="' + p + '"' + (p === page ? ' class="lime"' : '') + '>' + t + '</button>').join('');
+}
 const api = async v => (await fetch('/api/app', {method:'POST', headers:{'Content-Type':'application/json'},
   body: JSON.stringify({initData: tg.initData, view: v})})).json();
 const uid = () => Date.now() + '-' + Math.random().toString(36).slice(2);
@@ -159,9 +170,9 @@ function table(list){
 }
 
 function results(){
-  const list = (page === 'stock' ? data.stock : data.report).filter(x => (x.n + (page === 'stock' ? ' ' + card(x).sku + ' ' + card(x).cat : '')).toLowerCase().includes(query));
-  const total = data.admin && page === 'stock' ? data.stock.reduce((s, x) => s + x.q * (card(x).price || 0), 0) : 0;
-  const noPrice = total ? data.stock.filter(x => !card(x).price).length : 0;
+  const list = (page === 'stock' ? data.stock : data.report).filter(secOk).filter(x => (x.n + (page === 'stock' ? ' ' + card(x).sku + ' ' + card(x).cat : '')).toLowerCase().includes(query));
+  const total = data.admin && page === 'stock' ? data.stock.filter(secOk).reduce((s, x) => s + x.q * (card(x).price || 0), 0) : 0;
+  const noPrice = total ? data.stock.filter(secOk).filter(x => !card(x).price).length : 0;
   $('res').innerHTML = page === 'stock' ? (total ? '<div class="item"><span>Ombor qiymati<small>' + (noPrice ? noPrice + ' ta mahsulot narxsiz' : 'Hammasi hisobda') +
     '</small></span><b>' + num(total) + ' so‘m</b></div>' : '') + list.map(stockItem).join('') :
     '<div class="card">' + (!chart ? table(list) : bars(list,'Ishlatildi',4,'dona') + bars(list,'Ishlatildi',4,'kg') +
@@ -254,6 +265,7 @@ setInterval(tick, 1000);
 function draw(){
   if (!data) return;
   if (tg.BackButton) { if (page === 'menu') tg.BackButton.hide(); else tg.BackButton.show(); }
+  renderNav();
   const o = $('out'), a = data.admin;
   if (page === '3d') {
     o.innerHTML = '<div class="seg"><button data-view3="bino" class="' + (view3 === 'bino' ? 'lime' : '') + '">Bino</button>' +
@@ -273,31 +285,34 @@ function draw(){
     const raw = data.stock.filter(x => !isMato(x.n)), rawLow = raw.filter(x => x.low).length, mato = data.stock.filter(x => isMato(x.n));
     const t = data.tayyor || {stock: []}, tot = t.stock.reduce((s, x) => s + x.q, 0);
     const name = tg.initDataUnsafe.user ? tg.initDataUnsafe.user.first_name : '';
-    const mcard = (cls, p, ic, title, text, stat) => '<button class="mcard ' + cls + '" data-p="' + p + '"><span class="ic">' + ic + '</span><h3>' + title +
-      '</h3><p>' + text + '</p><small>' + stat + '</small><span class="go">›</span></button>';
+    const mcard = (cls, p, ic, title, text, stat) => '<button class="mcard ' + cls + '" data-p="' + p + '" data-sec="' + {home: 'xom', tayyor: 'tayyor', mato: 'mato'}[p] + '"><span class="ic">' + ic +
+      '</span><h3>' + title + '</h3><p>' + text + '</p><small>' + stat + '</small><span class="go">›</span></button>';
     o.innerHTML = (winter ? banner() : '<h2>Salom, ' + esc(name) + ' 👋</h2>') + '<div style="color:var(--mute);margin:-4px 0 10px">Qaysi bo‘limga kiramiz?</div><div class="menu">' +
       mcard('mc1', 'home', '📦', 'Xom-ashyo', 'Ip, bog‘, karobka va boshqalar: kirim, chiqim, qoldiq', raw.length + ' mahsulot' + (rawLow ? ' · ' + rawLow + ' tasi kam' : '')) +
       mcard('mc2', 'tayyor', '👕', 'Tayyor mahsulot', 'Sportivka, Triko, Futbolka: tikildi va sotildi', num(tot) + ' dona · bugun tikildi ' + num(t.todayMade || 0)) +
       mcard('mc3', 'mato', '🧵', 'Mato', 'Mato rulonlari: kirim, chiqim, qoldiq', mato.length + ' xil') + '</div>' +
-      '<div class="mini"><button data-p="3d">🏭 3D ombor</button><button data-p="report">📊 Hisobot</button><button data-p="tasks">📋 Vazifalar' +
+      '<div class="mini" style="grid-template-columns:repeat(2,1fr)"><button data-p="3d">🏭 3D ombor</button><button data-p="tasks">📋 Vazifalar' +
       (data.tasks.length ? ' · ' + data.tasks.length : '') + '</button></div>';
   } else if (page === 'mato') {
     const m = data.stock.filter(x => isMato(x.n)), lowM = m.filter(x => x.low);
     o.innerHTML = '<div class="hero">Mato<b>' + m.length + ' xil</b>' + lowM.length + ' tasi kam qolgan</div>' +
       '<div class="grid">' + act('mkirim','Kirim','↓') + act('mchiqim','Chiqim','↑') + (a ? act('product','Mahsulot','+') : '') + '</div>' +
-      '<div id="three" class="small"></div><div id="info"></div><h2>Mato qoldig‘i</h2>' + (m.map(stockItem).join('') || '<div class="item">Mato mahsuloti yo‘q. ' +
-        (a ? '«Mahsulot» tugmasi bilan qo‘shing: nomida «mato» so‘zi bo‘lsin, masalan Qizil mato.' : 'Rahbar qo‘shadi.') + '</div>');
-    embed3d('mato');
+      '<h2>Kam qolganlar</h2>' + (m.length ? (lowM.map(stockItem).join('') || '<div class="item">Hammasi yetarli</div>') :
+        '<div class="item">Mato mahsuloti yo‘q. ' + (a ? '«Mahsulot» tugmasi bilan qo‘shing: nomida «mato» so‘zi bo‘lsin, masalan Qizil mato.' : 'Rahbar qo‘shadi.') + '</div>');
   } else if (page === 'home') {
     const raw = data.stock.filter(x => !isMato(x.n)), low = raw.filter(x => x.low);
     o.innerHTML = '<div class="hero">Xom-ashyo · ' + esc(data.month) + '<b>' + raw.length + ' mahsulot</b>' + low.length + ' tasi kam qolgan</div>' +
       '<div class="grid">' + act('kirim','Kirim','↓') + act('chiqim','Chiqim','↑') + act('qaytar','Qaytarish','↺') + act('tarix','Tarix','≡') +
       (a ? act('product','Mahsulot','+') + act('sarf','Sarf','%') + act('buyurtma','Buyurtma','✓') + act('file','Excel','X') : '') +
-      '</div><div id="three" class="small"></div><div id="info"></div><h2>Kam qolganlar</h2>' + (low.map(stockItem).join('') || '<div class="item">Hammasi yetarli</div>');
-    embed3d('xom');
+      '</div><h2>Kam qolganlar</h2>' + (low.map(stockItem).join('') || '<div class="item">Hammasi yetarli</div>');
   } else if (page === 'tayyor') {
     o.innerHTML = tayyorHtml();
-    embed3d('tayyor');
+  } else if (page === 'tstock') {
+    o.innerHTML = '<input id="q" placeholder="Mahsulot, razmer yoki sort" value="' + esc(query) + '"><div id="res"></div>';
+    $('q').oninput = e => { query = e.target.value.toLowerCase(); $('res').innerHTML = tayyorList(); };
+    $('res').innerHTML = tayyorList();
+  } else if (page === 'treport') {
+    o.innerHTML = tayyorReportHtml();
   } else if (page === 'tasks') {
     o.innerHTML = (a ? '<div class="seg"><button class="lime" data-do="vazifa">Vazifa berish</button></div>' : '') +
       (data.tasks.map(t => '<div class="item"><span>' + esc(t.text) + '<small>' + esc(t.who) + (t.due ? ', muddat ' + t.due : '') +
@@ -394,24 +409,40 @@ function move(type, title, pred){
   });
 }
 
-function embed3d(zone){
-  if (typeof Bino === 'undefined' || !$('three')) return;
-  const b = Bino.show($('three'), data, pickPlace, pickPerson, pickTayyor);
-  if (b) b.focus(zone);
-}
 function tayyorHtml(){
   const t = data.tayyor || {cfg: [], stock: [], today: {}}, a = data.admin;
   const total = t.stock.reduce((s, x) => s + x.q, 0);
-  let h = '<div class="hero">Tayyor mahsulot<b>' + num(total) + ' dona</b>Bugun tikildi: ' + num(t.todayMade || 0) + ' · sotildi: ' + num(t.todaySold || 0) + '</div>' +
-    '<div class="grid">' + act('tikildi','Tikildi','+') + act('sotildi','Sotildi','−') + act('tqaytar','Qaytarish','↺') + (a ? act('boshlang','Boshlang‘ich','≡') : '') + '</div><div id="three" class="small"></div><div id="info"></div>';
+  const h = '<div class="hero">Tayyor mahsulot<b>' + num(total) + ' dona</b>Bugun tikildi: ' + num(t.todayMade || 0) + ' · sotildi: ' + num(t.todaySold || 0) + '</div>' +
+    '<div class="grid">' + act('tikildi','Tikildi','+') + act('sotildi','Sotildi','−') + act('tqaytar','Qaytarish','↺') + (a ? act('boshlang','Boshlang‘ich','≡') : '') + '</div>';
   if (!t.cfg.length) return h + '<div class="item">Mahsulot ro‘yxati bo‘sh. Sheets’dagi «Tayyor-sozlama» varag‘ini to‘ldiring.</div>';
+  const todayW = Object.keys(t.today || {}).sort((x, y) => t.today[y] - t.today[x]);
+  return h + '<h2>Bugun tikilganlar</h2>' + (todayW.map(n => '<div class="item"><span>' + esc(n) + '</span><b>' + num(t.today[n]) + ' dona</b></div>').join('') ||
+    '<div class="item">Bugun tikilgan mahsulot hali kiritilmagan</div>');
+}
+function tayyorList(){
+  const t = data.tayyor || {cfg: [], stock: []};
+  if (!t.cfg.length) return '<div class="item">Mahsulot ro‘yxati bo‘sh. Sheets’dagi «Tayyor-sozlama» varag‘ini to‘ldiring.</div>';
+  let h = '';
   t.cfg.forEach(p => {
     const rows = t.stock.filter(x => x.n === p.n), sum = rows.reduce((s, x) => s + x.q, 0);
-    h += '<h2>' + esc(p.n) + ' · ' + num(sum) + ' dona</h2>' +
-      (rows.filter(x => x.q !== 0).map(x => '<button class="item' + (x.q < 0 ? ' low' : '') + '" data-tp="' + t.stock.indexOf(x) + '"><span>' + esc(x.s) + ' razmer<small>' + esc(x.g) + '</small></span><b>' + num(x.q) + ' dona</b></button>').join('') ||
-        '<div class="item">Qoldiq yo‘q</div>');
+    const shown = rows.filter(x => x.q !== 0 && (x.n + ' ' + x.s + ' ' + x.g).toLowerCase().includes(query));
+    if (query && !shown.length) return;
+    h += '<h2>' + esc(p.n) + ' · ' + num(sum) + ' dona</h2>' + (shown.map(x => '<button class="item' + (x.q < 0 ? ' low' : '') + '" data-tp="' + t.stock.indexOf(x) +
+      '"><span>' + esc(x.s) + ' razmer<small>' + esc(x.g) + '</small></span><b>' + num(x.q) + ' dona</b></button>').join('') || '<div class="item">Qoldiq yo‘q</div>');
   });
-  return h;
+  return h || '<div class="item">Topilmadi</div>';
+}
+function tayyorReportHtml(){
+  const t = data.tayyor || {}, daily = t.daily || [];
+  const barsOf = (title, rows) => {
+    const max = Math.max(1, ...rows.map(r => r[1]));
+    return '<div class="pad" style="white-space:normal"><strong>' + title + '</strong>' + (rows.map(([n, v]) => '<div class="bar"><span>' + esc(n) +
+      '</span><span><i style="width:' + (v / max * 100) + '%"></i></span><b>' + num(v) + '</b></div>').join('') || '<div>Ma’lumot yo‘q</div>') + '</div>';
+  };
+  const wm = Object.entries(t.workerMonth || {}).sort((x, y) => y[1] - x[1]), pm = Object.entries(t.productMonth || {});
+  return '<div class="card">' + barsOf('Oxirgi 14 kun: tikildi, dona', daily.map(d => [d.d, d.made])) + barsOf('Oxirgi 14 kun: sotildi, dona', daily.map(d => [d.d, d.sold])) +
+    barsOf('Bu oy: tikuvchilar bo‘yicha, dona', wm) + barsOf('Bu oy: tikildi (mahsulot bo‘yicha)', pm.map(([n, v]) => [n, v.made])) +
+    barsOf('Bu oy: sotildi (mahsulot bo‘yicha)', pm.map(([n, v]) => [n, v.sold])) + '</div>';
 }
 function tayyorForm(type){
   const cfg = (data.tayyor || {}).cfg || [];
@@ -486,12 +517,13 @@ document.addEventListener('click', e => {
     try { localStorage.setItem('nosnow', off ? '1' : ''); } catch (err) {}
     b.textContent = snowText(); return;
   }
-  if (d.p) { page = d.p; query = ''; document.querySelectorAll('nav button').forEach(x => x.className = x.dataset.p === d.p ? 'lime' : ''); draw(); }
+  if (d.p) { page = d.p; if (d.sec) sec = d.sec; if (page === 'menu') sec = 'menu'; query = ''; draw(); }
   else if (d.chart) { chart = d.chart === '1'; draw(); }
   else if (d.do) actions[d.do]();
   else if (d.done) modal('Vazifa bajarildimi?', '', 'Ha, bajardim', () => ({a:'cmd', cmd:'bajarildi', arg: d.done}));
 });
 try { if (localStorage.getItem('nosnow')) document.documentElement.classList.add('nosnow'); } catch (e) {}
+renderNav();
 load();
 
 // Qish bezaklari faqat dekabr, yanvar va fevralda ko'rinadi
