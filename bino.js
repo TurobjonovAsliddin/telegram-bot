@@ -132,6 +132,12 @@ const Bino = (() => {
     const ray = new T.Raycaster();
     const target = new T.Vector3(0, 0, 0), me = new T.Vector3(-13.7, 1.7, 13.5), look = new T.Vector3(), eye = new T.Vector3();
     cam.position.set(30, 45, 50);
+    // kamerani zonaga qaratish: xom (chap), tayyor (o'ng), mato (3-qavat), all (butun ombor)
+    const ZONES = {xom: [-16.5, 24, 0.5], tayyor: [17.5, 24, -0.4], mato: [-14, 20, 0.5], all: [0, 48, 0.5]};
+    function focus(z) {
+      const q = ZONES[z] || ZONES.all;
+      target.set(q[0], 0, 0); dist = q[1]; yaw = q[2]; pitch = 0.85;
+    }
     const keys = {}, pts = new Map();
     const down = e => { if (!/INPUT|SELECT/.test(e.target.tagName) && /^(Key[WASD]|Arrow)/.test(e.code)) { keys[e.code] = true; e.preventDefault(); } };
     const up = e => { keys[e.code] = false; };
@@ -209,6 +215,7 @@ const Bino = (() => {
       ren.render(scene, cam);
       requestAnimationFrame(frame);
     })();
+    return {focus};
   }
   return {show};
 })();
