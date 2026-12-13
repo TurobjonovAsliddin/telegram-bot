@@ -120,14 +120,14 @@ $('theme').onclick = () => {
 let view3 = 'bino', sec = 'menu', data, page = 'menu', chart = false, query = '', busy = false, h3 = null, focusName = '';
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 const num = n => n.toLocaleString('ru-RU', {maximumFractionDigits: 1});
-const isMato = n => /mato|rulon/i.test(n);
-const secOk = x => sec === 'mato' ? isMato(x.n) : sec === 'xom' ? !isMato(x.n) : true;
+const secOk = () => true;
+let D3 = null;
 // Pastdagi menyu bo'limga qarab o'zgaradi. 3D hamma uchun umumiy.
 const NAVS = {
   menu: [['menu','Menyu'],['3d','3D'],['tasks','Vazifalar']],
   xom: [['menu','Menyu'],['home','Asosiy'],['stock','Qoldiq'],['report','Hisobot'],['3d','3D']],
   tayyor: [['menu','Menyu'],['tayyor','Asosiy'],['tstock','Qoldiq'],['treport','Hisobot'],['3d','3D']],
-  mato: [['menu','Menyu'],['mato','Asosiy'],['stock','Qoldiq'],['report','Hisobot'],['3d','3D']]
+  mato: [['menu','Menyu'],['mato','Asosiy'],['mstock','Qoldiq'],['mreport','Hisobot'],['3d','3D']]
 };
 function renderNav(){
   document.querySelector('nav').innerHTML = NAVS[sec].map(([p, t]) => '<button data-p="' + p + '"' + (p === page ? ' class="lime"' : '') + '>' + t + '</button>').join('');
@@ -262,6 +262,11 @@ function tick(){
 }
 setInterval(tick, 1000);
 
+function threeData(){
+  const m = (data.mato && data.mato.stock) || [], places = Object.assign({}, data.places || {}), order = [1, 3, 5, 7, 9, 2, 4, 6, 8, 10];
+  m.slice(0, 10).forEach((x, i) => { places[x.n] = 'A-03-03-' + (order[i] < 10 ? '0' : '') + order[i]; });
+  return Object.assign({}, data, {places, stock: data.stock.concat(m.map(x => ({n: x.n, u: x.u, q: x.q, low: x.low, m: true})))});
+}
 function draw(){
   if (!data) return;
   if (tg.BackButton) { if (page === 'menu') tg.BackButton.hide(); else tg.BackButton.show(); }
@@ -271,36 +276,39 @@ function draw(){
     o.innerHTML = '<div class="seg"><button data-view3="bino" class="' + (view3 === 'bino' ? 'lime' : '') + '">Bino</button>' +
       '<button data-view3="javon" class="' + (view3 === 'javon' ? 'lime' : '') + '">Javonlar</button></div>' +
       (view3 === 'javon' ? '<input id="s3" placeholder="Mahsulotni qidiring: javoni 3D’da yonadi">' : '') + '<div id="three"></div><div id="info"></div>';
-    if (view3 === 'bino') { const b = Bino.show($('three'), data, pickPlace, pickPerson, pickTayyor); if (b) b.focus('all'); }
+    D3 = threeData();
+    if (view3 === 'bino') { const b = Bino.show($('three'), D3, pickPlace, pickPerson, pickTayyor); if (b) b.focus('all'); }
     else {
-      h3 = Ombor3D.show($('three'), data, pickProduct);
+      h3 = Ombor3D.show($('three'), D3, pickProduct);
       if (h3 && focusName) { h3.focus(focusName); focusName = ''; }
       $('s3').oninput = e => {
         const q = e.target.value.trim().toLowerCase();
-        const hit = q.length > 1 && data.stock.find(x => x.n.toLowerCase().includes(q));
+        const hit = q.length > 1 && D3.stock.find(x => x.n.toLowerCase().includes(q));
         if (hit && h3) h3.focus(hit.n);
       };
     }
   } else if (page === 'menu') {
-    const raw = data.stock.filter(x => !isMato(x.n)), rawLow = raw.filter(x => x.low).length, mato = data.stock.filter(x => isMato(x.n));
+    const raw = data.stock, rawLow = raw.filter(x => x.low).length, mato = (data.mato && data.mato.stock) || [];
     const t = data.tayyor || {stock: []}, tot = t.stock.reduce((s, x) => s + x.q, 0);
     const name = tg.initDataUnsafe.user ? tg.initDataUnsafe.user.first_name : '';
     const mcard = (cls, p, ic, title, text, stat) => '<button class="mcard ' + cls + '" data-p="' + p + '" data-sec="' + {home: 'xom', tayyor: 'tayyor', mato: 'mato'}[p] + '"><span class="ic">' + ic +
       '</span><h3>' + title + '</h3><p>' + text + '</p><small>' + stat + '</small><span class="go">›</span></button>';
     o.innerHTML = (winter ? banner() : '<h2>Salom, ' + esc(name) + ' 👋</h2>') + '<div style="color:var(--mute);margin:-4px 0 10px">Qaysi bo‘limga kiramiz?</div><div class="menu">' +
       mcard('mc1', 'home', '📦', 'Xom-ashyo', 'Ip, bog‘, karobka va boshqalar: kirim, chiqim, qoldiq', raw.length + ' mahsulot' + (rawLow ? ' · ' + rawLow + ' tasi kam' : '')) +
-      mcard('mc2', 'tayyor', '👕', 'Tayyor mahsulot', 'Sportivka, Triko, Futbolka: tikildi va sotildi', num(tot) + ' dona · bugun tikildi ' + num(t.todayMade || 0)) +
-      mcard('mc3', 'mato', '🧵', 'Mato', 'Mato rulonlari: kirim, chiqim, qoldiq', mato.length + ' xil') + '</div>' +
+      mcard('mc2', 'tayyor', '👕', 'Tayyor mahsulot', 'Eko sumkalar: tikildi va sotildi', num(tot) + ' dona · bugun tikildi ' + num(t.todayMade || 0)) +
+      mcard('mc3', 'mato', '🧵', 'Mato', 'Mato rulonlari: kirim, chiqim, qoldiq', mato.length + ' xil' + (mato.filter(x => x.low).length ? ' · ' + mato.filter(x => x.low).length + ' tasi kam' : '')) + '</div>' +
       '<div class="mini" style="grid-template-columns:repeat(2,1fr)"><button data-p="3d">🏭 3D ombor</button><button data-p="tasks">📋 Vazifalar' +
       (data.tasks.length ? ' · ' + data.tasks.length : '') + '</button></div>';
   } else if (page === 'mato') {
-    const m = data.stock.filter(x => isMato(x.n)), lowM = m.filter(x => x.low);
-    o.innerHTML = '<div class="hero">Mato<b>' + m.length + ' xil</b>' + lowM.length + ' tasi kam qolgan</div>' +
-      '<div class="grid">' + act('mkirim','Kirim','↓') + act('mchiqim','Chiqim','↑') + (a ? act('product','Mahsulot','+') : '') + '</div>' +
-      '<h2>Kam qolganlar</h2>' + (m.length ? (lowM.map(stockItem).join('') || '<div class="item">Hammasi yetarli</div>') :
-        '<div class="item">Mato mahsuloti yo‘q. ' + (a ? '«Mahsulot» tugmasi bilan qo‘shing: nomida «mato» so‘zi bo‘lsin, masalan Qizil mato.' : 'Rahbar qo‘shadi.') + '</div>');
+    o.innerHTML = matoHtml();
+  } else if (page === 'mstock') {
+    o.innerHTML = '<input id="q" placeholder="Mato nomi" value="' + esc(query) + '"><div id="res"></div>';
+    $('q').oninput = e => { query = e.target.value.toLowerCase(); $('res').innerHTML = matoList(); };
+    $('res').innerHTML = matoList();
+  } else if (page === 'mreport') {
+    o.innerHTML = matoReportHtml();
   } else if (page === 'home') {
-    const raw = data.stock.filter(x => !isMato(x.n)), low = raw.filter(x => x.low);
+    const raw = data.stock, low = raw.filter(x => x.low);
     o.innerHTML = '<div class="hero">Xom-ashyo · ' + esc(data.month) + '<b>' + raw.length + ' mahsulot</b>' + low.length + ' tasi kam qolgan</div>' +
       '<div class="grid">' + act('kirim','Kirim','↓') + act('chiqim','Chiqim','↑') + act('qaytar','Qaytarish','↺') + act('tarix','Tarix','≡') +
       (a ? act('product','Mahsulot','+') + act('sarf','Sarf','%') + act('buyurtma','Buyurtma','✓') + act('file','Excel','X') : '') +
@@ -379,10 +387,15 @@ const actions = {
   sotildi: () => tayyorForm('sotildi'),
   boshlang: () => tayyorForm('boshlang'),
   tqaytar: () => modal('Oxirgi yozuvingiz qaytarilsinmi?', '', 'Ha, qaytarish', () => ({a:'tayyor_undo'})),
-  kirim: () => move('kirim', 'Kirim', p => !isMato(p.n)),
-  chiqim: () => move('chiqim', 'Chiqim', p => !isMato(p.n)),
-  mkirim: () => move('kirim', 'Kirim · Mato', p => isMato(p.n)),
-  mchiqim: () => move('chiqim', 'Chiqim · Mato', p => isMato(p.n)),
+  kirim: () => move('kirim', 'Kirim'),
+  chiqim: () => move('chiqim', 'Chiqim'),
+  mkirim: () => matoForm('kirim'),
+  mchiqim: () => matoForm('chiqim'),
+  mqaytar: () => modal('Oxirgi mato yozuvingiz qaytarilsinmi?', '', 'Ha, qaytarish', () => ({a:'mato_undo'})),
+  mproduct: () => modal('Yangi mato', '<input id="f1" placeholder="Nomi, masalan: Qizil mato"><select id="f2"><option>kg</option><option>rulon</option><option>metr</option></select><input id="f3" inputmode="decimal" placeholder="Minimal qoldiq (ixtiyoriy)">',
+    'Qo‘shish', () => val('f1') && {a:'matoproduct', name: val('f1'), unit: val('f2'), min: val('f3')}),
+  mfile: () => modal('Mato: Excel hisobot', '', '', () => ({a:'mfile'})),
+  tfile: () => modal('Tayyor mahsulot: Excel hisobot', '', '', () => ({a:'tfile'})),
   qaytar: () => modal('Oxirgi yozuvingiz qaytarilsinmi?', '', 'Ha, qaytarish', () => ({a:'cmd', cmd:'qaytar'})),
   tarix: () => modal('Oxirgi amallar', '', '', () => ({a:'cmd', cmd:'tarix'})),
   sarf: () => modal('Sarf tahlili', '', '', () => ({a:'cmd', cmd:'sarf'})),
@@ -409,6 +422,39 @@ function move(type, title, pred){
   });
 }
 
+function matoItem(x, i){
+  return '<button class="item' + (x.low ? ' low' : '') + '" data-mp="' + i + '"><span>' + esc(x.n) + '<small>' + esc(x.u) + (x.low ? ' · Kam qoldi' : '') + '</small></span><b>' + num(x.q) + ' ' + esc(x.u) + '</b></button>';
+}
+function matoHtml(){
+  const m = data.mato || {stock: []}, a = data.admin, st = m.stock, low = st.filter(x => x.low);
+  let h = '<div class="hero">Mato<b>' + st.length + ' xil</b>' + low.length + ' tasi kam qolgan</div>' +
+    '<div class="grid">' + act('mkirim','Kirim','↓') + act('mchiqim','Chiqim','↑') + act('mqaytar','Qaytarish','↺') + (a ? act('mproduct','Mahsulot','+') : '') + '</div>';
+  if (m.error) return h + '<div class="item">Mato fayli ochilmadi: ' + esc(m.error) + '</div>';
+  if (!st.length) return h + '<div class="item">Mato mahsuloti yo‘q. ' + (a ? '«Mahsulot» tugmasi bilan qo‘shing, masalan Qizil mato (kg yoki rulon).' : 'Rahbar qo‘shadi.') + '</div>';
+  return h + '<h2>Kam qolganlar</h2>' + (low.map(x => matoItem(x, st.indexOf(x))).join('') || '<div class="item">Hammasi yetarli</div>');
+}
+function matoList(){
+  const st = (data.mato || {stock: []}).stock, list = st.filter(x => x.n.toLowerCase().includes(query));
+  return list.map(x => matoItem(x, st.indexOf(x))).join('') || '<div class="item">' + (st.length ? 'Topilmadi' : 'Mato mahsuloti yo‘q') + '</div>';
+}
+function matoReportHtml(){
+  const m = data.mato || {stock: [], report: [], daily: []}, a = data.admin;
+  const barsOf = (title, rows) => {
+    const max = Math.max(1, ...rows.map(r => r[1]));
+    return '<div class="pad" style="white-space:normal"><strong>' + title + '</strong>' + (rows.map(([n, v]) => '<div class="bar"><span>' + esc(n) +
+      '</span><span><i style="width:' + (v / max * 100) + '%"></i></span><b>' + num(v) + '</b></div>').join('') || '<div>Ma’lumot yo‘q</div>') + '</div>';
+  };
+  const cell = n => '<td>' + (n ? num(n) : '') + '</td>';
+  const table = '<table><tr><th class="nm">Mato turlari</th><th>Birlik</th><th>Oy boshiga qoldiq</th><th>Jami kelgan</th><th>Ishlatildi</th><th>Oy oxiriga qoldiq</th></tr>' +
+    m.report.map(x => '<tr><td class="nm">' + esc(x.n) + '</td><td>' + esc(x.u) + '</td>' + cell(x.open) + cell(x.kirim) + cell(x.chiqim) + cell(x.end) + '</tr>').join('') + '</table>';
+  const units = [...new Set(m.report.map(x => x.u))];
+  let charts = '';
+  units.forEach(u => {
+    charts += barsOf('Oxirgi 14 kun: kirim, ' + u, m.daily.map(d => [d.d, (d.inn || {})[u] || 0])) + barsOf('Oxirgi 14 kun: chiqim, ' + u, m.daily.map(d => [d.d, (d.out || {})[u] || 0])) +
+      barsOf('Qoldiq, ' + u, m.report.filter(x => x.u === u).map(x => [x.n, x.end]).filter(r => r[1] > 0).sort((p, q) => q[1] - p[1]));
+  });
+  return (a ? '<div class="seg"><button class="lime" data-do="mfile">Excel hisobot</button></div>' : '') + '<div class="card">' + table + charts + '</div>';
+}
 function tayyorHtml(){
   const t = data.tayyor || {cfg: [], stock: [], today: {}}, a = data.admin;
   const total = t.stock.reduce((s, x) => s + x.q, 0);
@@ -440,9 +486,22 @@ function tayyorReportHtml(){
       '</span><span><i style="width:' + (v / max * 100) + '%"></i></span><b>' + num(v) + '</b></div>').join('') || '<div>Ma’lumot yo‘q</div>') + '</div>';
   };
   const wm = Object.entries(t.workerMonth || {}).sort((x, y) => y[1] - x[1]), pm = Object.entries(t.productMonth || {});
-  return '<div class="card">' + barsOf('Oxirgi 14 kun: tikildi, dona', daily.map(d => [d.d, d.made])) + barsOf('Oxirgi 14 kun: sotildi, dona', daily.map(d => [d.d, d.sold])) +
+  return (data.admin ? '<div class="seg"><button class="lime" data-do="tfile">Excel hisobot</button></div>' : '') + '<div class="card">' + barsOf('Oxirgi 14 kun: tikildi, dona', daily.map(d => [d.d, d.made])) + barsOf('Oxirgi 14 kun: sotildi, dona', daily.map(d => [d.d, d.sold])) +
     barsOf('Bu oy: tikuvchilar bo‘yicha, dona', wm) + barsOf('Bu oy: tikildi (mahsulot bo‘yicha)', pm.map(([n, v]) => [n, v.made])) +
     barsOf('Bu oy: sotildi (mahsulot bo‘yicha)', pm.map(([n, v]) => [n, v.sold])) + '</div>';
+}
+function matoForm(type, preName){
+  const m = data.mato || {products: [], stock: []};
+  if (!m.products.length) {
+    modal('Mato', '<div class="pad">Mato mahsuloti yo‘q. ' + (data.admin ? '«Mahsulot» tugmasi bilan qo‘shing.' : 'Rahbar qo‘shadi.') + '</div>', 'OK', () => null);
+    $('yes').remove(); return;
+  }
+  modal(type === 'kirim' ? 'Kirim · Mato' : 'Chiqim · Mato', '<select id="f1">' + m.products.map((p, i) => '<option value="' + i + '">' + esc(p.n + ' (' + p.u + ')') + '</option>').join('') +
+    '</select><input id="f2" inputmode="decimal" placeholder="Miqdor">', 'Saqlash', () => {
+    const p = m.products[val('f1')], q = parseFloat(val('f2').replace(',', '.'));
+    return p && q > 0 && {a: 'mato', type, name: p.n, unit: p.u, qty: val('f2')};
+  });
+  if (preName) { const i = m.products.findIndex(p => p.n === preName); if (i >= 0) $('f1').value = String(i); }
 }
 function tayyorForm(type){
   const cfg = (data.tayyor || {}).cfg || [];
@@ -479,6 +538,7 @@ function pickProduct(name, list, code){
   $('info').innerHTML = '<div class="item"><span>' + esc(name) + '<small>' + (code ? 'Joy: ' + code + ' · ' : '') + list.map(s => num(s.q) + ' ' + esc(s.u)).join(', ') +
     '</small></span><span><button class="lime" id="pin">Kirim</button> <button class="lime" id="pout">Chiqim</button></span></div>';
   const open = (type, title) => {
+    if (list.some(s => s.m)) { matoForm(type, name); return; }
     move(type, title); $('f1').value = String(data.products.findIndex(p => p.n === name));
     const m = type === 'kirim' && code && String(code).match(/^A-0?(\d+)-0?(\d+)-/);
     if (m) { $('f3').value = m[1]; $('f4').value = m[2]; }
@@ -498,7 +558,7 @@ function pickPerson(p){
 }
 function pickPlace(code, name){
   if (!name) { $('info').innerHTML = '<div class="item">' + code + ': bo‘sh joy</div>'; return; }
-  pickProduct(name, data.stock.filter(s => s.n === name));
+  pickProduct(name, (D3 || data).stock.filter(s => s.n === name));
   $('info').insertAdjacentHTML('afterbegin', '<h2>Joy: ' + code + '</h2>');
 }
 if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
@@ -509,6 +569,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !data) return;
   const d = b.dataset;
   if (d.card) { openCard(data.stock[d.card]); return; }
+  if (d.mp) { matoForm('kirim', data.mato.stock[d.mp].n); return; }
   if (d.tp) { const x = data.tayyor.stock[d.tp]; tayyorForm('tikildi'); const i = data.tayyor.cfg.findIndex(p => p.n === x.n); if (i >= 0 && $('f1')) { $('f1').value = String(i); $('f1').onchange(); $('f2').value = x.s; $('f3').value = x.g; } return; }
   if (d.view3) { view3 = d.view3; draw(); return; }
   if (d.music) { toggleMusic(); b.textContent = musicText(); return; }
