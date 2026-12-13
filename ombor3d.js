@@ -25,8 +25,10 @@ const Ombor3D = (() => {
     const names = Object.keys(items), locs = {};
     (data.loc || []).forEach(l => { locs[l.n] = l; });
     const cols = 4, pos = {}, used = {}, groups = {1: [], 2: [], 3: []};
+    const matoN = {};
+    data.stock.forEach(x => { if (x.m) matoN[x.n] = 1; });   // alohida mato fayli mahsulotlari 3-qavatda turadi
     names.forEach(n => {
-      const l = locs[n], s = l ? l.r : (/mato|rulon/i.test(n) ? 3 : (/bog/i.test(n) ? 2 : 1));
+      const l = locs[n], s = matoN[n] ? 3 : (l ? l.r : (/mato|rulon/i.test(n) ? 3 : (/bog/i.test(n) ? 2 : 1)));
       groups[s].push(n);
     });
     let rows = 0;
