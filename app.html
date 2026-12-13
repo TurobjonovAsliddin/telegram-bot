@@ -79,6 +79,19 @@ button.item{width:100%;text-align:left}
 body,nav,button,#three,#three *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 input,select{-webkit-user-select:text;user-select:text}
 #three button{touch-action:none}
+.menu{display:grid;gap:12px;margin-top:6px}
+.mcard{position:relative;display:block;width:100%;text-align:left;color:#fff;border-radius:26px;padding:22px 20px;min-height:132px;overflow:hidden;border:1px solid #ffffff22}
+.mcard h3{margin:0 0 6px;font-size:26px}
+.mcard p{margin:0;opacity:.85;font-size:13px;max-width:62%}
+.mcard small{display:inline-block;margin-top:10px;background:#ffffff26;border-radius:12px;padding:5px 10px;font-size:12px}
+.mcard .ic{position:absolute;right:18px;top:14px;font-size:54px}
+.mcard .go{position:absolute;right:16px;bottom:16px;width:44px;height:44px;border-radius:50%;background:#ffffff26;display:grid;place-items:center;font-size:22px}
+.mc1{background:linear-gradient(135deg,#1a2f80,#2b4fb0)}
+.mc2{background:linear-gradient(135deg,#0f5132,#2e9e5b)}
+.mc3{background:linear-gradient(135deg,#4a1d7a,#8a3ffc)}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.mini button{padding:14px 4px;font-size:13px;border:1px solid var(--line)}
+#three.small{height:36vh;margin-top:12px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -88,7 +101,7 @@ input,select{-webkit-user-select:text;user-select:text}
 <h1>HEAT ANSOR ombor</h1>
 <button id="theme"></button>
 <main id="out">Yuklanmoqda…</main>
-<nav><button class="lime" data-p="home">Asosiy</button><button data-p="3d">3D</button><button data-p="report">Hisobot</button><button data-p="stock">Qoldiq</button><button data-p="tayyor">Tayyor</button><button data-p="tasks">Vazifalar</button></nav>
+<nav><button class="lime" data-p="menu">Menyu</button><button data-p="3d">3D</button><button data-p="report">Hisobot</button><button data-p="stock">Qoldiq</button><button data-p="tayyor">Tayyor</button><button data-p="tasks">Vazifalar</button></nav>
 <div id="modal" hidden><div></div></div>
 <script>
 const tg = Telegram.WebApp; tg.ready(); tg.expand();
@@ -104,9 +117,10 @@ $('theme').onclick = () => {
   setDay(day);
   try { localStorage.setItem('theme', day ? 'day' : 'night'); } catch (e) {}
 };
-let view3 = 'bino', data, page = 'home', chart = false, query = '', busy = false, h3 = null, focusName = '';
+let view3 = 'bino', data, page = 'menu', chart = false, query = '', busy = false, h3 = null, focusName = '';
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 const num = n => n.toLocaleString('ru-RU', {maximumFractionDigits: 1});
+const isMato = n => /mato|rulon/i.test(n);
 const api = async v => (await fetch('/api/app', {method:'POST', headers:{'Content-Type':'application/json'},
   body: JSON.stringify({initData: tg.initData, view: v})})).json();
 const uid = () => Date.now() + '-' + Math.random().toString(36).slice(2);
@@ -239,12 +253,13 @@ setInterval(tick, 1000);
 
 function draw(){
   if (!data) return;
+  if (tg.BackButton) { if (page === 'menu') tg.BackButton.hide(); else tg.BackButton.show(); }
   const o = $('out'), a = data.admin;
   if (page === '3d') {
     o.innerHTML = '<div class="seg"><button data-view3="bino" class="' + (view3 === 'bino' ? 'lime' : '') + '">Bino</button>' +
       '<button data-view3="javon" class="' + (view3 === 'javon' ? 'lime' : '') + '">Javonlar</button></div>' +
       (view3 === 'javon' ? '<input id="s3" placeholder="Mahsulotni qidiring: javoni 3D’da yonadi">' : '') + '<div id="three"></div><div id="info"></div>';
-    if (view3 === 'bino') Bino.show($('three'), data, pickPlace, pickPerson, pickTayyor);
+    if (view3 === 'bino') { const b = Bino.show($('three'), data, pickPlace, pickPerson, pickTayyor); if (b) b.focus('all'); }
     else {
       h3 = Ombor3D.show($('three'), data, pickProduct);
       if (h3 && focusName) { h3.focus(focusName); focusName = ''; }
@@ -254,14 +269,35 @@ function draw(){
         if (hit && h3) h3.focus(hit.n);
       };
     }
+  } else if (page === 'menu') {
+    const raw = data.stock.filter(x => !isMato(x.n)), rawLow = raw.filter(x => x.low).length, mato = data.stock.filter(x => isMato(x.n));
+    const t = data.tayyor || {stock: []}, tot = t.stock.reduce((s, x) => s + x.q, 0);
+    const name = tg.initDataUnsafe.user ? tg.initDataUnsafe.user.first_name : '';
+    const mcard = (cls, p, ic, title, text, stat) => '<button class="mcard ' + cls + '" data-p="' + p + '"><span class="ic">' + ic + '</span><h3>' + title +
+      '</h3><p>' + text + '</p><small>' + stat + '</small><span class="go">›</span></button>';
+    o.innerHTML = (winter ? banner() : '<h2>Salom, ' + esc(name) + ' 👋</h2>') + '<div style="color:var(--mute);margin:-4px 0 10px">Qaysi bo‘limga kiramiz?</div><div class="menu">' +
+      mcard('mc1', 'home', '📦', 'Xom-ashyo', 'Ip, bog‘, karobka va boshqalar: kirim, chiqim, qoldiq', raw.length + ' mahsulot' + (rawLow ? ' · ' + rawLow + ' tasi kam' : '')) +
+      mcard('mc2', 'tayyor', '👕', 'Tayyor mahsulot', 'Sportivka, Triko, Futbolka: tikildi va sotildi', num(tot) + ' dona · bugun tikildi ' + num(t.todayMade || 0)) +
+      mcard('mc3', 'mato', '🧵', 'Mato', 'Mato rulonlari: kirim, chiqim, qoldiq', mato.length + ' xil') + '</div>' +
+      '<div class="mini"><button data-p="3d">🏭 3D ombor</button><button data-p="report">📊 Hisobot</button><button data-p="tasks">📋 Vazifalar' +
+      (data.tasks.length ? ' · ' + data.tasks.length : '') + '</button></div>';
+  } else if (page === 'mato') {
+    const m = data.stock.filter(x => isMato(x.n)), lowM = m.filter(x => x.low);
+    o.innerHTML = '<div class="hero">Mato<b>' + m.length + ' xil</b>' + lowM.length + ' tasi kam qolgan</div>' +
+      '<div class="grid">' + act('mkirim','Kirim','↓') + act('mchiqim','Chiqim','↑') + (a ? act('product','Mahsulot','+') : '') + '</div>' +
+      '<div id="three" class="small"></div><div id="info"></div><h2>Mato qoldig‘i</h2>' + (m.map(stockItem).join('') || '<div class="item">Mato mahsuloti yo‘q. ' +
+        (a ? '«Mahsulot» tugmasi bilan qo‘shing: nomida «mato» so‘zi bo‘lsin, masalan Qizil mato.' : 'Rahbar qo‘shadi.') + '</div>');
+    embed3d('mato');
   } else if (page === 'home') {
-    const low = data.stock.filter(x => x.low);
-    o.innerHTML = banner() + '<div class="hero">' + esc(data.month) + '<b>' + data.stock.length + ' mahsulot</b>' + low.length + ' tasi kam qolgan</div>' +
+    const raw = data.stock.filter(x => !isMato(x.n)), low = raw.filter(x => x.low);
+    o.innerHTML = '<div class="hero">Xom-ashyo · ' + esc(data.month) + '<b>' + raw.length + ' mahsulot</b>' + low.length + ' tasi kam qolgan</div>' +
       '<div class="grid">' + act('kirim','Kirim','↓') + act('chiqim','Chiqim','↑') + act('qaytar','Qaytarish','↺') + act('tarix','Tarix','≡') +
       (a ? act('product','Mahsulot','+') + act('sarf','Sarf','%') + act('buyurtma','Buyurtma','✓') + act('file','Excel','X') : '') +
-      '</div><h2>Kam qolganlar</h2>' + (low.map(stockItem).join('') || '<div class="item">Hammasi yetarli</div>');
+      '</div><div id="three" class="small"></div><div id="info"></div><h2>Kam qolganlar</h2>' + (low.map(stockItem).join('') || '<div class="item">Hammasi yetarli</div>');
+    embed3d('xom');
   } else if (page === 'tayyor') {
     o.innerHTML = tayyorHtml();
+    embed3d('tayyor');
   } else if (page === 'tasks') {
     o.innerHTML = (a ? '<div class="seg"><button class="lime" data-do="vazifa">Vazifa berish</button></div>' : '') +
       (data.tasks.map(t => '<div class="item"><span>' + esc(t.text) + '<small>' + esc(t.who) + (t.due ? ', muddat ' + t.due : '') +
@@ -328,8 +364,10 @@ const actions = {
   sotildi: () => tayyorForm('sotildi'),
   boshlang: () => tayyorForm('boshlang'),
   tqaytar: () => modal('Oxirgi yozuvingiz qaytarilsinmi?', '', 'Ha, qaytarish', () => ({a:'tayyor_undo'})),
-  kirim: () => move('kirim', 'Kirim'),
-  chiqim: () => move('chiqim', 'Chiqim'),
+  kirim: () => move('kirim', 'Kirim', p => !isMato(p.n)),
+  chiqim: () => move('chiqim', 'Chiqim', p => !isMato(p.n)),
+  mkirim: () => move('kirim', 'Kirim · Mato', p => isMato(p.n)),
+  mchiqim: () => move('chiqim', 'Chiqim · Mato', p => isMato(p.n)),
   qaytar: () => modal('Oxirgi yozuvingiz qaytarilsinmi?', '', 'Ha, qaytarish', () => ({a:'cmd', cmd:'qaytar'})),
   tarix: () => modal('Oxirgi amallar', '', '', () => ({a:'cmd', cmd:'tarix'})),
   sarf: () => modal('Sarf tahlili', '', '', () => ({a:'cmd', cmd:'sarf'})),
@@ -340,14 +378,14 @@ const actions = {
   vazifa: () => modal('Vazifa berish', '<select id="f1">' + options(data.workers) + '</select><input id="f2" placeholder="Vazifa matni"><input id="f3" placeholder="Muddat, masalan 15.12 (ixtiyoriy)">',
     'Yuborish', () => val('f2') && {a:'cmd', cmd:'vazifa', arg: [data.workers[val('f1')], val('f2').replace(/\|/g,'/'), val('f3')].join('|')})
 };
-function move(type, title){
+function move(type, title, pred){
   const opt = (n, t) => '<option value="' + n + '">' + t + ' ' + n + '</option>';
   const extra = type === 'kirim'
     ? '<small>Qaysi javonga qo‘yildi (ixtiyoriy)</small><div class="seg"><select id="f3"><option value="">Stellaj</option>' +
       [1, 2, 3].map(n => opt(n, 'Stellaj')).join('') + '</select><select id="f4"><option value="">Qavat</option>' +
       [1, 2, 3].map(n => opt(n, 'Qavat')).join('') + '</select></div>'
     : '<label class="item"><span>Sexga berildi</span><input id="f5" type="checkbox" style="width:24px;height:24px;margin:0"></label>';
-  modal(title, '<select id="f1"><option value="">Mahsulotni tanlang</option>' + options(data.products.map(p => p.n + ' (' + p.u + ')')) +
+  modal(title, '<select id="f1"><option value="">Mahsulotni tanlang</option>' + data.products.map((p, i) => (!pred || pred(p)) ? '<option value="' + i + '">' + esc(p.n + ' (' + p.u + ')') + '</option>' : '').join('') +
     '</select><input id="f2" inputmode="decimal" placeholder="Miqdor">' + extra, 'Saqlash', () => {
     const p = data.products[val('f1') === '' ? -1 : val('f1')];
     if (type === 'kirim' && !val('f3') !== !val('f4')) return null;   // stellaj va qavat birga tanlanadi
@@ -356,11 +394,16 @@ function move(type, title){
   });
 }
 
+function embed3d(zone){
+  if (typeof Bino === 'undefined' || !$('three')) return;
+  const b = Bino.show($('three'), data, pickPlace, pickPerson, pickTayyor);
+  if (b) b.focus(zone);
+}
 function tayyorHtml(){
   const t = data.tayyor || {cfg: [], stock: [], today: {}}, a = data.admin;
   const total = t.stock.reduce((s, x) => s + x.q, 0);
   let h = '<div class="hero">Tayyor mahsulot<b>' + num(total) + ' dona</b>Bugun tikildi: ' + num(t.todayMade || 0) + ' · sotildi: ' + num(t.todaySold || 0) + '</div>' +
-    '<div class="grid">' + act('tikildi','Tikildi','+') + act('sotildi','Sotildi','−') + act('tqaytar','Qaytarish','↺') + (a ? act('boshlang','Boshlang‘ich','≡') : '') + '</div>';
+    '<div class="grid">' + act('tikildi','Tikildi','+') + act('sotildi','Sotildi','−') + act('tqaytar','Qaytarish','↺') + (a ? act('boshlang','Boshlang‘ich','≡') : '') + '</div><div id="three" class="small"></div><div id="info"></div>';
   if (!t.cfg.length) return h + '<div class="item">Mahsulot ro‘yxati bo‘sh. Sheets’dagi «Tayyor-sozlama» varag‘ini to‘ldiring.</div>';
   t.cfg.forEach(p => {
     const rows = t.stock.filter(x => x.n === p.n), sum = rows.reduce((s, x) => s + x.q, 0);
@@ -428,6 +471,7 @@ function pickPlace(code, name){
   $('info').insertAdjacentHTML('afterbegin', '<h2>Joy: ' + code + '</h2>');
 }
 if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+if (tg.BackButton) tg.BackButton.onClick(() => document.querySelector('nav [data-p="menu"]').click());
 document.addEventListener('contextmenu', e => { if (e.target.closest('#three, nav')) e.preventDefault(); });
 
 document.addEventListener('click', e => {
@@ -442,7 +486,7 @@ document.addEventListener('click', e => {
     try { localStorage.setItem('nosnow', off ? '1' : ''); } catch (err) {}
     b.textContent = snowText(); return;
   }
-  if (d.p) { page = d.p; query = ''; document.querySelectorAll('nav button').forEach(x => x.className = x === b ? 'lime' : ''); draw(); }
+  if (d.p) { page = d.p; query = ''; document.querySelectorAll('nav button').forEach(x => x.className = x.dataset.p === d.p ? 'lime' : ''); draw(); }
   else if (d.chart) { chart = d.chart === '1'; draw(); }
   else if (d.do) actions[d.do]();
   else if (d.done) modal('Vazifa bajarildimi?', '', 'Ha, bajardim', () => ({a:'cmd', cmd:'bajarildi', arg: d.done}));
