@@ -204,37 +204,130 @@ nav{z-index:4}
   };
 })();
 
-// ===== Kirish animatsiyasi: g‘altaklar javonga tushadi, igna chok tikadi =====
+// ===== Kompyuterda to'liq ekran =====
 (() => {
-  const bg = $('bg3d'); if (!bg) return;
-  const cv = document.createElement('canvas'); cv.id = 'anim'; bg.replaceWith(cv);
-  const c = cv.getContext('2d'), COL = ['#f28c28', '#e26d6d', '#c4643f', '#8e2342', '#6b3b35', '#c6f432', '#8a3ffc'];
-  const tinch = matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = performance.now();
-  const tush = x => { x = Math.min(1, Math.max(0, x)); const n = 7.5625, d = 2.75; return x < 1 / d ? n * x * x : x < 2 / d ? n * (x -= 1.5 / d) * x + .75 : x < 2.5 / d ? n * (x -= 2.25 / d) * x + .9375 : n * (x -= 2.625 / d) * x + .984375; };
-  function chiz(now) {
-    if (!cv.isConnected) return;
-    const w = cv.width = cv.clientWidth, h = cv.height = cv.clientHeight, t = tinch ? 9 : (now - t0) / 1000;
-    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#141b4d'); g.addColorStop(1, '#3a1661'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    const cols = 6, s = w / cols, y0 = h * .38;
-    for (let r = 0; r < 4; r++) {
-      const y = y0 + (r + 1) * Math.min(s, h * .1);
-      c.fillStyle = '#d9b98a'; c.fillRect(0, y, w, 4);
-      for (let i = 0; i < cols; i++) {
-        const k = tush((t - (3 - r) * .35 - i * .09) / 1.1); if (!k) continue;
-        const x = s * i + s / 2 + Math.sin(t * 2 + i + r) * 1.5, bw = Math.min(s * .5, 40), bh = bw * 1.1, yy = -bh + (y + bh) * k;
-        c.fillStyle = COL[(r + i) % COL.length];
-        c.beginPath(); c.moveTo(x - bw / 2, yy); c.lineTo(x - bw / 3, yy - bh); c.lineTo(x + bw / 3, yy - bh); c.lineTo(x + bw / 2, yy); c.fill();
-        c.fillStyle = '#ffffff55'; for (let l = 6; l < bh; l += 7) c.fillRect(x - bw / 3, yy - l, bw * .66, 1);
-      }
-    }
-    // chok va igna
-    const p = (t % 4) / 3, end = Math.min(1, p) * w, ly = x => h * .34 + Math.sin(x / 40) * 10;
-    c.strokeStyle = '#c6f432'; c.lineWidth = 3; c.setLineDash([12, 8]); c.beginPath();
-    for (let x = 0; x <= end; x += 4) c[x ? 'lineTo' : 'moveTo'](x, ly(x));
-    c.stroke(); c.setLineDash([]);
-    c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.moveTo(end, ly(end)); c.lineTo(end + 26, ly(end) - 22 + Math.sin(t * 18) * 8); c.stroke();
-    if (!tinch) requestAnimationFrame(chiz);
+  if (['tdesktop', 'macos', 'weba', 'webk'].includes(tg.platform) && tg.isVersionAtLeast && tg.isVersionAtLeast('8.0')) {
+    try { tg.requestFullscreen(); } catch (e) {}
   }
-  requestAnimationFrame(chiz);
+  document.head.insertAdjacentHTML('beforeend', `<style>@media(min-width:900px){
+  body{padding:56px 32px 100px}
+  .menu{grid-template-columns:repeat(3,1fr)}.mcard{min-height:240px}.mcard .ph{width:100%;opacity:.4}
+  .grid{grid-template-columns:repeat(8,1fr)}.kpi{grid-template-columns:repeat(4,1fr)}
+  nav{left:50%;right:auto;width:680px;transform:translateX(-50%)}
+  #modal>div{max-width:640px;margin:0 auto}#three{height:72vh}}</style>`);
 })();
-if (data) draw();
+
+// ===== 3D: mato rulonlari va sumka karobkalari =====
+(() => {
+  let tur = 'mato', oldingi = '';
+  const rang = s => {
+    s = String(s).toLowerCase();
+    const t = [[/тёмно син|d\.? ?blue|navy/, 0x1b2a6b], [/оч ку|light blue|sky/, 0x8cc8f5], [/кук|син|blue/, 0x2f6fd6], [/кора|қора|black/, 0x222222],
+      [/яшил|green/, 0x2e9e4f], [/оранж|orange/, 0xf28c28], [/кизил|қизил|red/, 0xd12f2f], [/серий|grey|gray/, 0x9a9a9a], [/sariq|yellow|сарик/, 0xf2c51e],
+      [/pink|пушти/, 0xe87aa4], [/ ок( |$)| оқ|white/, 0xf4f4f4]].find(x => x[0].test(s));
+    return t ? t[1] : 0xe3d3b0;
+  };
+  const yozuv = (a, b) => {
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 80;
+    const c = cv.getContext('2d'); c.fillStyle = '#111a33'; c.fillRect(0, 0, 256, 80);
+    c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = 'bold 24px Arial'; c.fillText(a, 128, 32, 246);
+    c.fillStyle = '#c6f432'; c.fillText(b, 128, 64, 246);
+    return new THREE.Mesh(new THREE.PlaneGeometry(2.6, .8), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(cv)}));
+  };
+  const royxat = () => {
+    if (tur === 'mato') {
+      const map = new Map();
+      ((data.mato || {}).stock || []).forEach(x => { const o = map.get(x.n) || {n: x.n, rulon: 0, metr: 0}; o[x.u] = x.q; map.set(x.n, o); });
+      return [...map.values()].map(o => ({...o, rang: rang(o.n), soni: Math.min(6, Math.ceil(o.rulon / 5)), a: o.n, b: num(o.rulon) + ' rulon · ' + num(o.metr) + ' m'}));
+    }
+    const map = new Map();
+    ((data.tayyor || {}).stock || []).forEach(x => { const o = map.get(x.n) || {n: x.n, s: x.s, jami: 0, sort: []}; o.jami += x.q; o.sort.push(x); map.set(x.n, o); });
+    return [...map.values()].sort((p, q) => (q.jami > 0) - (p.jami > 0)).map(o => ({...o, rang: rang(o.s), soni: o.jami > 0 ? Math.min(4, Math.ceil(o.jami / 5000)) : 0, a: o.n, b: num(o.jami) + ' dona'}));
+  };
+  const malumot = x => {
+    const sumka = tur !== 'mato';
+    $('info').innerHTML = '<div class="item"><span>' + esc(x.n) + '<small>' + (sumka ? esc(x.s) + '<br>' + x.sort.map(r => esc(r.g) + ': ' + num(r.q)).join(' · ') : '') +
+      '</small></span><b>' + esc(x.b) + '</b></div><div class="seg"><button class="lime" id="k1">' + (sumka ? 'Tikildi' : 'Kirim') + '</button><button class="lime" id="k2">' + (sumka ? 'Sotildi' : 'Chiqim') + '</button></div>';
+    const och = type => {
+      if (!sumka) return matoForm(type === 1 ? 'kirim' : 'chiqim', x.n);
+      tayyorForm(type === 1 ? 'tikildi' : 'sotildi');
+      const i = data.tayyor.cfg.findIndex(p => p.n === x.n);
+      if (i >= 0 && $('f1')) { $('f1').value = String(i); $('f1').onchange(); }
+    };
+    $('k1').onclick = () => och(1); $('k2').onclick = () => och(2);
+    $('info').scrollIntoView({block: 'nearest'});
+  };
+  function sahna(el) {
+    const list = royxat(), W = el.clientWidth || 360, H = el.clientHeight || 400, COLS = W > 800 ? 6 : 3, DX = 3, DY = 3.2;
+    const sc = new THREE.Scene(); sc.background = new THREE.Color(0x1a2140);
+    const cam = new THREE.PerspectiveCamera(45, W / H, .1, 500), rd = new THREE.WebGLRenderer({antialias: true});
+    rd.setSize(W, H); rd.setPixelRatio(Math.min(2, devicePixelRatio || 1)); el.appendChild(rd.domElement); rd.domElement.style.touchAction = 'none';
+    sc.add(new THREE.HemisphereLight(0xffffff, 0x444466, .9));
+    const d = new THREE.DirectionalLight(0xffffff, .5); d.position.set(5, 8, 10); sc.add(d);
+    const mat = col => new THREE.MeshLambertMaterial({color: col});
+    const box = (w, h, z, col, x, y, pz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, z), mat(col)); m.position.set(x, y, pz); sc.add(m); return m; };
+    const rulonG = new THREE.CylinderGeometry(.42, .42, 1.6, 20), gilzaG = new THREE.CylinderGeometry(.13, .13, 1.64, 12), bosiladi = [];
+    list.forEach((it, i) => {
+      const x = (i % COLS - (COLS - 1) / 2) * DX, y = -Math.floor(i / COLS) * DY;
+      box(DX, .14, 2, 0xe8751a, x, y);
+      box(.14, DY, .14, 0x2b4fb0, x - DX / 2, y + DY / 2, .9); box(.14, DY, .14, 0x2b4fb0, x + DX / 2, y + DY / 2, .9);
+      const belgi = m => { m.userData.it = it; bosiladi.push(m); return m; };
+      for (let k = 0; k < it.soni; k++) {
+        if (tur === 'mato') {
+          const p = k < 3 ? [(k - 1) * .88, .5] : k < 5 ? [(k - 3.5) * .88, 1.22] : [0, 1.94];
+          const m = belgi(new THREE.Mesh(rulonG, mat(it.rang))); m.rotation.x = Math.PI / 2; m.position.set(x + p[0], y + p[1], 0); sc.add(m);
+          const g = new THREE.Mesh(gilzaG, mat(0x8a6236)); g.rotation.x = Math.PI / 2; g.position.copy(m.position); sc.add(g);
+        } else {
+          const px = x + (k % 2 ? .62 : -.62), py = y + .57 + Math.floor(k / 2) * 1.02;
+          belgi(box(1.18, .98, 1.3, 0xc08a52, px, py));
+          box(1.2, .24, 1.32, it.rang, px, py);
+        }
+      }
+      const l = belgi(yozuv(it.a, it.b)); l.position.set(x, y - .5, 1.05); sc.add(l);
+    });
+    let cx = 0, cy = -.4, z = COLS * DX / 2 / Math.tan(Math.PI / 8) / Math.max(.6, W / H) + 2;
+    const chiz = () => { cam.position.set(cx, cy + 1.2, z); cam.lookAt(cx, cy, 0); rd.render(sc, cam); };
+    const past = -Math.ceil(list.length / COLS - 1) * DY;
+    const sur = (x, y) => { cx = Math.max(-9, Math.min(9, x)); cy = Math.max(past, Math.min(1, y)); chiz(); };
+    let bos = null;
+    rd.domElement.onpointerdown = e => { bos = {x: e.clientX, y: e.clientY, cx, cy, yurdi: false}; rd.domElement.setPointerCapture(e.pointerId); };
+    rd.domElement.onpointermove = e => {
+      if (!bos) return;
+      const dx = e.clientX - bos.x, dy = e.clientY - bos.y, k = z / H;
+      if (Math.abs(dx) + Math.abs(dy) > 8) bos.yurdi = true;
+      if (bos.yurdi) sur(bos.cx - dx * k, bos.cy + dy * k);
+    };
+    rd.domElement.onpointerup = e => {
+      if (bos && !bos.yurdi) {
+        const r = rd.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();
+        ray.setFromCamera({x: (e.clientX - r.left) / r.width * 2 - 1, y: -(e.clientY - r.top) / r.height * 2 + 1}, cam);
+        const hit = ray.intersectObjects(bosiladi)[0];
+        if (hit) malumot(hit.object.userData.it);
+      }
+      bos = null;
+    };
+    rd.domElement.onwheel = e => { e.preventDefault(); z = Math.max(5, Math.min(40, z + e.deltaY * .01)); chiz(); };
+    chiz();
+    return rd;
+  }
+  let rd = null;
+  const oldin = draw;
+  draw = function () {
+    if (rd) { rd.dispose(); rd.forceContextLoss(); rd = null; }
+    const kirdi = page === '3d' && oldingi !== '3d';
+    oldingi = page;
+    if (kirdi) { if (sec === 'mato' || sec === 'tayyor') { view3 = 'ms'; tur = sec === 'mato' ? 'mato' : 'sumka'; } else if (view3 === 'ms') view3 = 'bino'; }
+    if (!data || page !== '3d') return oldin();
+    const tugma = '<button data-view3="ms" class="' + (view3 === 'ms' ? 'lime' : '') + '">Mato · Sumka</button>';
+    if (view3 !== 'ms') { oldin(); document.querySelector('#out .seg').insertAdjacentHTML('beforeend', tugma); return; }
+    renderNav();
+    if (tg.BackButton) tg.BackButton.show();
+    $('out').innerHTML = '<div class="seg"><button data-view3="bino">Bino</button><button data-view3="javon">Javonlar</button>' + tugma + '</div>' +
+      '<div class="seg"><button id="tm" class="' + (tur === 'mato' ? 'lime' : '') + '">🧵 Mato rulonlari</button><button id="ts" class="' + (tur === 'sumka' ? 'lime' : '') + '">📦 Sumka karobkalari</button></div>' +
+      '<div id="three"></div><div id="info"></div>';
+    $('tm').onclick = () => { tur = 'mato'; draw(); };
+    $('ts').onclick = () => { tur = 'sumka'; draw(); };
+    rd = sahna($('three'));
+  };
+  if (data) draw();
+})();
