@@ -354,3 +354,140 @@ nav{z-index:4}
   f.innerHTML = '<img src="ombor.jpg?v=1" alt=""><i></i>';
   bg.replaceWith(f);
 })();
+
+// ===== Qora va tilla uslub + Digital Twin =====
+(() => {
+  document.head.insertAdjacentHTML('beforeend', `<style>
+  :root:not(.day){--bg:#08080a;--card:#131316;--line:#3a2f18;--ink:#f4ecd8;--mute:#9c9278;--lime:#e8b64c;--accent:#e8b64c}
+  :root:not(.day) .mcard,:root:not(.day) .hero,:root:not(.day) .ny{background:linear-gradient(135deg,#1d1a12,#0d0d0f)!important;color:#f4ecd8;border:1px solid #e8b64c66}
+  :root:not(.day) .kpi div{background:linear-gradient(160deg,#211c10,#111113)!important;border:1px solid #e8b64c55;color:#e8b64c}
+  :root:not(.day) .box,:root:not(.day) .item,:root:not(.day) .card{border:1px solid var(--line)}
+  .tw{display:grid;gap:8px}.tw h4{margin:0 0 8px;color:#e8b64c;font-size:13px;text-transform:uppercase;border-bottom:1px solid #e8b64c55;padding-bottom:6px}
+  .tw .p{background:#111114;color:#f4ecd8;border:1px solid #3a2f18;border-radius:14px;padding:12px}
+  .tw .q{display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:12px}.tw .q b{color:#e8b64c}
+  .tw #three{order:-1;border:1px solid #e8b64c55}
+  #tk{position:absolute;left:10px;right:10px;top:10px;max-width:320px;background:#0d0d0fe6;border:1px solid #e8b64c;border-radius:14px;padding:12px;color:#f4ecd8}
+  #tk b{color:#e8b64c;font-size:20px;display:block;margin:4px 0}
+  @media(min-width:900px){.tw{grid-template-columns:260px 1fr 260px}.tw #three{order:0;height:76vh}}</style>`);
+  setDay(false);
+
+  const zonalar = () => {
+    const mato = new Map();
+    ((data.mato || {}).stock || []).forEach(x => { const o = mato.get(x.n) || {n: x.n, rulon: 0, metr: 0}; o[x.u] = x.q; mato.set(x.n, o); });
+    const sumka = new Map();
+    ((data.tayyor || {}).stock || []).forEach(x => { const o = sumka.get(x.n) || {n: x.n, q: 0}; o.q += x.q; sumka.set(x.n, o); });
+    return [
+      {nom: 'XOM-ASHYO', tur: 'xom', list: data.stock.map(x => ({n: x.n, q: x.q, t: num(x.q) + ' ' + x.u, low: x.low}))},
+      {nom: 'MATO', tur: 'mato', list: [...mato.values()].map(o => ({n: o.n, q: o.rulon, t: num(o.rulon) + ' rulon · ' + num(o.metr) + ' m'}))},
+      {nom: 'TAYYOR SUMKA', tur: 'sumka', list: [...sumka.values()].sort((a, b) => b.q - a.q).slice(0, 30).map(o => ({n: o.n, q: o.q, t: num(o.q) + ' dona'}))}
+    ];
+  };
+
+  function sahna(el, zz) {
+    const W = el.clientWidth || 360, H = el.clientHeight || 420;
+    const sc = new THREE.Scene(); sc.background = new THREE.Color(0x0a0a0c); sc.fog = new THREE.Fog(0x0a0a0c, 60, 120);
+    const cam = new THREE.PerspectiveCamera(38, W / H, .1, 300), rd = new THREE.WebGLRenderer({antialias: true});
+    rd.setSize(W, H); rd.setPixelRatio(Math.min(2, devicePixelRatio || 1)); el.appendChild(rd.domElement); rd.domElement.style.touchAction = 'none';
+    sc.add(new THREE.HemisphereLight(0xfff0cc, 0x101018, .85));
+    const quyosh = new THREE.DirectionalLight(0xffd58a, .7); quyosh.position.set(10, 20, 8); sc.add(quyosh);
+    const M = (c, e = 0) => new THREE.MeshLambertMaterial({color: c, emissive: e});
+    const quti = (w, h, d, mat, x, y, z, ota = sc) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); ota.add(m); return m; };
+    const pol = M(0x111114), temir = M(0x3b3b42), tilla = M(0xe8b64c, 0x5a4010), karton = M(0x8d6a3f), qizil = M(0xb3362b, 0x40100a), gilza = M(0x6d4c28);
+    quti(48, .2, 40, pol, 0, -.1, 0);
+    const tor = new THREE.GridHelper(48, 24, 0x5a4618, 0x262016); tor.position.y = .02; sc.add(tor);
+    const rulonG = new THREE.CylinderGeometry(.34, .34, 1.3, 14), bos = [];
+    zz.forEach((z, zi) => {
+      const x0 = (zi - 1) * 14;
+      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96;
+      const c = cv.getContext('2d'); c.fillStyle = '#e8b64c'; c.font = 'bold 56px Arial'; c.textAlign = 'center'; c.fillText(z.nom, 256, 68, 500);
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.CanvasTexture(cv)})); s.scale.set(9, 1.7, 1); s.position.set(x0, 5.6, -9); sc.add(s);
+      [-6.4, 6.4].forEach(dx => quti(.12, .06, 22, tilla, x0 + dx, .06, 1));
+      z.list.slice(0, 40).forEach((it, i) => {
+        const x = x0 + (i % 5 - 2) * 2.2, qator = Math.floor(i / 10), y = Math.floor(i % 10 / 5) * 1.9, zz0 = -7 + qator * 4.6;
+        quti(2.1, .12, 1.5, qizil, x, y + .3, zz0);
+        [-1.05, 1.05].forEach(d => quti(.1, 1.9, .1, temir, x + d, y + 1.2, zz0 + .7));
+        const g = new THREE.Group(); g.position.set(x, y + .36, zz0); sc.add(g);
+        const bor = it.q > 0, mat = it.low ? qizil : karton;
+        if (!bor) quti(1.6, .04, 1.1, temir, 0, 0, 0, g);
+        else if (z.tur === 'mato') [[-.36, .34], [.36, .34], [0, .94]].forEach(p => {
+          const r = new THREE.Mesh(rulonG, M([0xe9e4d6, 0x2b2b30, 0x2f5ea8, 0x2e8b57, 0xd9822b, 0xa83232][i % 6])); r.rotation.x = Math.PI / 2; r.position.set(p[0], p[1], 0); g.add(r);
+          quti(.16, .16, 1.34, gilza, p[0], p[1], 0, g);
+        });
+        else [-.46, .46].forEach(d => { quti(.86, .9, 1.1, mat, d, .46, 0, g); quti(.18, .92, 1.12, tilla, d, .46, 0, g); });
+        g.userData.it = it; g.userData.z = z; g.userData.joy = new THREE.Vector3(x, y + 1.05, zz0); bos.push(g);
+      });
+    });
+    // forklift
+    const fk = new THREE.Group(), sariq = M(0xe2841d, 0x3a1c00), qora = M(0x17171a);
+    quti(1.3, .8, 1.9, sariq, 0, .75, 0, fk); quti(1.2, .1, 1, qora, 0, 2.2, -.2, fk);
+    [-.55, .55].forEach(x => { quti(.08, 1.1, .08, qora, x, 1.65, -.65, fk); quti(.1, 2.2, .1, qora, x * .8, 1.3, 1.05, fk); quti(.14, .08, 1.1, temir, x * .7, .45, 1.6, fk); });
+    quti(.9, .8, .8, karton, 0, .9, 1.65, fk); quti(.3, .15, .3, tilla, 0, 2.35, -.2, fk);
+    [[-.7, -.6], [.7, -.6], [-.7, .65], [.7, .65]].forEach(p => { const g = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .25, 14), qora); g.rotation.z = Math.PI / 2; g.position.set(p[0], .35, p[1]); fk.add(g); });
+    sc.add(fk);
+    // tanlangan javon nuri
+    const nur = new THREE.Group(), ng = new THREE.BoxGeometry(2.15, 1.6, 1.6);
+    nur.add(new THREE.Mesh(ng, new THREE.MeshBasicMaterial({color: 0xffc34d, transparent: true, opacity: .25, depthWrite: false})));
+    nur.add(new THREE.LineSegments(new THREE.EdgesGeometry(ng), new THREE.LineBasicMaterial({color: 0xffd97a})));
+    nur.visible = false; sc.add(nur);
+
+    let burchak = .35, uzoq = W > 700 ? 38 : 56, markaz = 0, bosildi = null;
+    const tanla = g => {
+      const {it, z, joy} = g.userData; nur.position.copy(joy); nur.visible = true;
+      let k = $('tk'); if (!k) { k = document.createElement('div'); k.id = 'tk'; el.appendChild(k); }
+      k.innerHTML = '<small>' + z.nom + '</small><div>' + esc(it.n) + '</div><b>' + esc(it.t) + '</b><button id="tx">Yopish</button>';
+      $('tx').onclick = () => { k.remove(); nur.visible = false; };
+    };
+    const e0 = rd.domElement;
+    e0.onpointerdown = e => { bosildi = {x: e.clientX, y: e.clientY, b: burchak, m: markaz, yurdi: false}; e0.setPointerCapture(e.pointerId); };
+    e0.onpointermove = e => {
+      if (!bosildi) return;
+      const dx = e.clientX - bosildi.x, dy = e.clientY - bosildi.y;
+      if (Math.abs(dx) + Math.abs(dy) > 8) bosildi.yurdi = true;
+      if (bosildi.yurdi) { burchak = bosildi.b - dx * .006; markaz = Math.max(-10, Math.min(10, bosildi.m - dy * .06)); }
+    };
+    e0.onpointerup = e => {
+      if (bosildi && !bosildi.yurdi) {
+        const r = e0.getBoundingClientRect(), ray = new THREE.Raycaster();
+        ray.setFromCamera({x: (e.clientX - r.left) / r.width * 2 - 1, y: -(e.clientY - r.top) / r.height * 2 + 1}, cam);
+        let o = (ray.intersectObjects(bos, true)[0] || {}).object;
+        while (o && !o.userData.it) o = o.parent;
+        if (o) tanla(o);
+      }
+      bosildi = null;
+    };
+    e0.onwheel = e => { e.preventDefault(); uzoq = Math.max(14, Math.min(80, uzoq + e.deltaY * .03)); };
+    (function aylan(t = 0) {
+      if (!e0.isConnected) { rd.dispose(); rd.forceContextLoss(); return; }
+      const p = t / 1000 * 3 % 36, oldga = p < 18;
+      fk.position.set(7, 0, oldga ? -8 + p : 28 - p); fk.rotation.y = oldga ? 0 : Math.PI;
+      if (nur.visible) nur.scale.setScalar(1 + Math.sin(t / 220) * .04);
+      cam.position.set(Math.sin(burchak) * uzoq * .75, uzoq * .55, markaz + Math.cos(burchak) * uzoq * .75); cam.lookAt(0, 0, markaz);
+      rd.render(sc, cam); requestAnimationFrame(aylan);
+    })();
+  }
+
+  const panel = (nom, rows) => '<div class="p"><h4>' + nom + '</h4>' + (rows.map(([a, b]) => '<div class="q"><span>' + esc(a) + '</span><b>' + esc(b) + '</b></div>').join('') || '<div class="q">Ma’lumot yo‘q</div>') + '</div>';
+  let oldingi = '';
+  const oldin = draw;
+  draw = function () {
+    const kirdi = page === '3d' && oldingi !== '3d'; oldingi = page;
+    if (kirdi && (sec === 'menu' || sec === 'xom')) view3 = 'twin';
+    const tugma = '<button data-view3="twin" class="' + (view3 === 'twin' ? 'lime' : '') + '">Twin</button>';
+    if (!data || page !== '3d' || view3 !== 'twin') {
+      oldin();
+      const seg = page === '3d' && document.querySelector('#out .seg');
+      if (seg) seg.insertAdjacentHTML('afterbegin', tugma);
+      return;
+    }
+    renderNav();
+    if (tg.BackButton) tg.BackButton.show();
+    const zz = zonalar(), t = data.tayyor || {}, mr = ((data.mato || {}).report || []).filter(x => x.u === 'metr');
+    const jam = a => num(a.reduce((s, x) => s + x, 0)), pm = Object.values(t.productMonth || {}), kam = data.stock.filter(x => x.low);
+    $('out').innerHTML = '<div class="seg">' + tugma + '<button data-view3="bino">Bino</button><button data-view3="javon">Javonlar</button><button data-view3="ms">Mato · Sumka</button></div>' +
+      '<div class="tw"><div>' + panel('Ombor holati', zz.map(z => [z.nom, z.list.length + ' xil'])) + '<br>' + panel('Kam qolganlar · ' + kam.length, kam.slice(0, 6).map(x => [x.n, num(x.q) + ' ' + x.u])) + '</div>' +
+      '<div id="three"></div><div>' + panel('Sumka · bu oy', [['Tikildi', jam(pm.map(x => x.made))], ['Sotildi', jam(pm.map(x => x.sold))], ['Qoldiq', jam(((t.stock) || []).map(x => x.q))]]) + '<br>' +
+      panel('Mato · bu oy, metr', [['Kelgan', jam(mr.map(x => x.kirim))], ['Ishlatildi', jam(mr.map(x => x.chiqim))], ['Qoldiq', jam(mr.map(x => x.end))]]) + '</div></div>';
+    sahna($('three'), zz);
+  };
+  if (data) draw();
+})();
