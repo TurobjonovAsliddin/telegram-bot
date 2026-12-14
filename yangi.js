@@ -259,18 +259,26 @@ nav{z-index:4}
   };
   function sahna(el) {
     const list = royxat(), W = el.clientWidth || 360, H = el.clientHeight || 400, COLS = W > 800 ? 6 : 3, DX = 3, DY = 3.2;
-    const sc = new THREE.Scene(); sc.background = new THREE.Color(0x1a2140);
+    const sc = new THREE.Scene(); sc.background = new THREE.Color(0x3b342d);
     const cam = new THREE.PerspectiveCamera(45, W / H, .1, 500), rd = new THREE.WebGLRenderer({antialias: true});
     rd.setSize(W, H); rd.setPixelRatio(Math.min(2, devicePixelRatio || 1)); el.appendChild(rd.domElement); rd.domElement.style.touchAction = 'none';
-    sc.add(new THREE.HemisphereLight(0xffffff, 0x444466, .9));
+    sc.add(new THREE.HemisphereLight(0xfff1d6, 0x55483a, .95));
     const d = new THREE.DirectionalLight(0xffffff, .5); d.position.set(5, 8, 10); sc.add(d);
     const mat = col => new THREE.MeshLambertMaterial({color: col});
+    const kv = document.createElement('canvas'); kv.width = kv.height = 128;
+    const k2 = kv.getContext('2d'); k2.fillStyle = '#c4935c'; k2.fillRect(0, 0, 128, 128);
+    for (let n = 0; n < 900; n++) { k2.fillStyle = n % 2 ? '#00000012' : '#ffffff14'; k2.fillRect(Math.random() * 128, Math.random() * 128, 2, 2); }
+    k2.strokeStyle = '#7a532c'; k2.lineWidth = 3; k2.strokeRect(1, 1, 126, 126);
+    k2.fillStyle = '#e8d3a8cc'; k2.fillRect(52, 0, 24, 128); k2.fillStyle = '#f4f1ea'; k2.fillRect(8, 78, 38, 30);
+    k2.fillStyle = '#333'; for (let n = 0; n < 12; n++) k2.fillRect(11 + n * 2.7, 84, n % 3 ? 1 : 2, 18);
+    const karton = new THREE.MeshLambertMaterial({map: new THREE.CanvasTexture(kv)});
     const box = (w, h, z, col, x, y, pz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, z), mat(col)); m.position.set(x, y, pz); sc.add(m); return m; };
     const rulonG = new THREE.CylinderGeometry(.42, .42, 1.6, 20), gilzaG = new THREE.CylinderGeometry(.13, .13, 1.64, 12), bosiladi = [];
     list.forEach((it, i) => {
       const x = (i % COLS - (COLS - 1) / 2) * DX, y = -Math.floor(i / COLS) * DY;
-      box(DX, .14, 2, 0xe8751a, x, y);
-      box(.14, DY, .14, 0x2b4fb0, x - DX / 2, y + DY / 2, .9); box(.14, DY, .14, 0x2b4fb0, x + DX / 2, y + DY / 2, .9);
+      box(DX, .16, 2, 0xd9581e, x, y);
+      if (it.soni) box(DX - .4, .1, 1.7, 0xa9773f, x, y + .11);
+      box(.14, DY, .14, 0x3f6b5a, x - DX / 2, y + DY / 2, .9); box(.14, DY, .14, 0x3f6b5a, x + DX / 2, y + DY / 2, .9);
       const belgi = m => { m.userData.it = it; bosiladi.push(m); return m; };
       for (let k = 0; k < it.soni; k++) {
         if (tur === 'mato') {
@@ -279,7 +287,7 @@ nav{z-index:4}
           const g = new THREE.Mesh(gilzaG, mat(0x8a6236)); g.rotation.x = Math.PI / 2; g.position.copy(m.position); sc.add(g);
         } else {
           const px = x + (k % 2 ? .62 : -.62), py = y + .57 + Math.floor(k / 2) * 1.02;
-          belgi(box(1.18, .98, 1.3, 0xc08a52, px, py));
+          belgi(box(1.18, .98, 1.3, 0xc4935c, px, py)).material = karton;
           box(1.2, .24, 1.32, it.rang, px, py);
         }
       }
@@ -330,4 +338,19 @@ nav{z-index:4}
     rd = sahna($('three'));
   };
   if (data) draw();
+})();
+
+// ===== Kirish: haqiqiy ombor ichiga kirib borish =====
+(() => {
+  const bg = $('bg3d'); if (!bg) return;
+  document.head.insertAdjacentHTML('beforeend', `<style>
+  #foto{position:absolute;inset:0;overflow:hidden;background:#1c1712}
+  #foto img{width:100%;height:100%;object-fit:cover;object-position:50% 45%;transform-origin:50% 36%;animation:yurish 16s ease-in-out infinite alternate}
+  #foto i{position:absolute;inset:0;background:radial-gradient(circle at 50% 8%,#ffe7b055,transparent 45%);animation:chiroq 3.5s ease-in-out infinite}
+  @keyframes yurish{0%{transform:scale(1)}100%{transform:scale(1.55) translateY(3%)}}
+  @keyframes chiroq{50%{opacity:.35}}
+  @media(prefers-reduced-motion:reduce){#foto *{animation:none!important}}</style>`);
+  const f = document.createElement('div'); f.id = 'foto';
+  f.innerHTML = '<img src="ombor.jpg?v=1" alt=""><i></i>';
+  bg.replaceWith(f);
 })();
