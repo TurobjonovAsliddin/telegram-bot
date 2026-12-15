@@ -82,6 +82,16 @@ const Bino = (() => {
       const m = new T.Mesh(new T.PlaneGeometry(1.7, 0.43), new T.MeshBasicMaterial({map: new T.CanvasTexture(c)}));
       m.position.set(x, y, z); m.rotation.y = side * Math.PI / 2; scene.add(m);
     };
+    // mato rulonlari: yotgan rulon, uchida karton o'zak, rangi nomiga qarab
+    const MC = [[/тёмно син/, '#1a2f80'], [/оч ку/, '#8cc8f5'], [/кук|син/, '#2979ff'], [/кора|қора/, '#26262b'], [/яшил/, '#2eaf5d'], [/оранж/, '#ff7a1a'], [/кизил|қизил/, '#e53935'], [/серий/, '#9aa0a6'], [/ ок( |$)/, '#f5f5f5']];
+    const rulonlar = (it, name, x, y, z) => {
+      const col = (MC.find(c => c[0].test(name)) || [0, '#e6d3a8'])[1];
+      const n = it.q > 40 ? 5 : it.q > 20 ? 4 : it.q > 10 ? 3 : it.q > 3 ? 2 : 1;
+      [[-0.62, 0], [0.62, 0], [0, 0], [-0.31, 1], [0.31, 1]].slice(0, n).forEach(([dz, up]) => {
+        add(new T.CylinderGeometry(0.3, 0.3, 1.2, 20), col, x, y + 0.53 + up * 0.52, z + dz).rotation.z = Math.PI / 2;
+        add(new T.CylinderGeometry(0.12, 0.12, 1.26, 12), '#8a6236', x, y + 0.53 + up * 0.52, z + dz).rotation.z = Math.PI / 2;
+      });
+    };
     [-22, -16.5, -11].forEach((x, r) => {
       [-1, 1].forEach(side => plate(['A-0' + (r + 1)], '#1d4ed8', x + side * 0.75, 5.8, 7, side));
       for (let shelf = 1; shelf <= 3; shelf++) for (let pos = 1; pos <= 10; pos++) {
@@ -93,6 +103,7 @@ const Bino = (() => {
         const list = data.stock.filter(i => i.n === name), key = name.toLowerCase(), low = list.some(i => i.low || i.q <= 0);
         if (list.some(i => i.q > 0)) {
           const color = (COLORS.find(c => key.startsWith(c[0])) || [0, '#b98a55'])[1];
+          if (list.some(i => i.m)) rulonlar(list.find(i => i.m), key, x, y, z); else
           [-0.45, 0.45].forEach(dz => [-0.35, 0.35].forEach(dx => {
             if (/ ip$/.test(key)) add(new T.CylinderGeometry(0.28, 0.28, 0.8, 16), color, x + dx, y + 0.63, z + dz);
             else add(new T.BoxGeometry(0.62, 0.8, 0.8), color, x + dx, y + 0.63, z + dz);
